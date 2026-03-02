@@ -1,0 +1,4 @@
+# file: C:\Users\DANIEL\Desktop\Aplicación_Movil\SistemaFutbol\ingesta_datos\cargador_csv.py
+# hypothesis_version: 6.151.9
+
+[100, 65536, ',', ';', 'AC', 'AF', 'AG', 'AR', 'AY', 'AwayTeam', 'B365A', 'B365D', 'B365H', 'BbMx<2.5', 'BbMx>2.5', 'Date', 'FTAG', 'FTHG', 'HC', 'HF', 'HG', 'HR', 'HY', 'HomeTeam', 'LBA', 'LBD', 'LBH', 'Referee', '^Unnamed', 'all', 'amarillas_local', 'amarillas_visitante', 'arbitro', 'coerce', 'corners_local', 'corners_visitante', 'cp1252', 'cuota_empate_b365', 'cuota_empate_lb', 'cuota_local_b365', 'cuota_local_lb', 'cuota_over25_max', 'cuota_under25_max', 'cuota_visitante_b365', 'cuota_visitante_lb', 'datos/crudos', 'directorio_crudos', 'equipo_local_id', 'equipo_visitante_id', 'etl', 'faltas_local', 'faltas_visitante', 'fecha_utc', 'goles_local', 'goles_visitante', 'iso-8859-1', 'latin-1', 'percentil_atipico', 'rb', 'rojas_local', 'rojas_visitante', 'skip', 'utf-8', 'verificar_hash', '|', '\ufeff']

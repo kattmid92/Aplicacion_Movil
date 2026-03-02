@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(py -3.13 -c \"import betacal; print\\(''betacal OK''\\)\")",
+      "Bash(py -3.13 -c \"import numba; print\\(numba.__version__\\)\")",
+      "Bash(py -3.13 -m pip install betacal -q)"
+    ]
+  }
+}

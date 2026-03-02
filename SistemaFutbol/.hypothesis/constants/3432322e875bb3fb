@@ -1,0 +1,4 @@
+# file: C:\Users\DANIEL\Desktop\Aplicación_Movil\SistemaFutbol\motor\validacion.py
+# hypothesis_version: 6.151.9
+
+['np.ndarray', 'pd.DataFrame']

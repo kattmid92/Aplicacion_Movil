@@ -1,0 +1,4 @@
+# file: C:\Users\DANIEL\Desktop\Aplicación_Movil\SistemaFutbol\motor\deriva.py
+# hypothesis_version: 6.151.9
+
+[0.0, 1e-10, 1e-09, 0.05, 0.1, 0.2, 100, 'ALTO', 'BAJO', 'MEDIO', 'SIN_DERIVA', 'acciones', 'actual', 'base', 'brier', 'deriva', 'detalles', 'deterioro', 'disparadores', 'ece', 'fecha_fin', 'fecha_inicio', 'global', 'ks_pval', 'ks_stat', 'log_loss', 'max_deterioro', 'n_evaluaciones', 'nivel', 'nivel_global', 'np.ndarray', 'por_feature', 'psi', 'ventana_dias']

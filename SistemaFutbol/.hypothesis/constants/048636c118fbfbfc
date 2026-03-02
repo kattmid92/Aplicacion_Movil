@@ -1,0 +1,4 @@
+# file: C:\Users\DANIEL\Desktop\Aplicación_Movil\SistemaFutbol\motor\calibracion.py
+# hypothesis_version: 6.151.9
+
+[0.0, 1e-07, 1.0, 2.0, 100, 200, 500, 1000, 'abm', 'beta', 'brier', 'calibracion', 'centros_bin', 'clip', 'conteos', 'ece', 'frecuencia_observada', 'frecuencia_predicha', 'identidad', 'isotonica', 'lbfgs', 'log_loss', 'min_muestras_beta', 'min_respaldo', 'n_bins', 'n_muestras', 'nitidez', 'respaldo', 'sigmoide']

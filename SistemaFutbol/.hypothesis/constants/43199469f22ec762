@@ -1,0 +1,4 @@
+# file: C:\Users\DANIEL\Desktop\Aplicación_Movil\SistemaFutbol\motor\dixon_coles.py
+# hypothesis_version: 6.151.9
+
+[-0.99, -0.5, 0.0, 1e-10, 1e-09, 1e-06, 0.001, 0.01, 0.1, 0.5, 0.99, 1.0, 1.5, 2.0, 2.5, 3.5, 60.0, 86400.0, 1000000000000.0, 5000, '3.0', 'L-BFGS-B', 'Modelo no entrenado', 'ModeloDixonColes', 'aic', 'alpha', 'avisos', 'beta', 'bic', 'btts', 'coerce', 'config', 'convergencia', 'desconocida', 'dixon_coles', 'equipo_local_id', 'equipo_visitante_id', 'equipos', 'fecha_utc', 'ftol', 'gamma', 'goles_local', 'goles_visitante', 'gtol', 'k_contraccion', 'lambda_local', 'lambda_visitante', 'limites_rho', 'marcador_exacto', 'matriz_marcadores', 'max_goles_matriz', 'maxiter', 'metricas', 'motivo', 'n_equipos', 'n_iteraciones', 'n_partidos', 'n_partidos_equipo', 'nll', 'over_1_5', 'over_2_5', 'over_3_5', 'prob_empate', 'prob_local', 'prob_visitante', 'rho', 'suma_alpha', 'suma_beta', 'under_2_5', 'valido']

@@ -1,0 +1,129 @@
+# =============================================================================
+# docker-compose.yml — Sistema Probabilístico de Fútbol v3.0
+# Servicios: db (PostgreSQL 16), api (FastAPI), tablero (Streamlit), programador
+# =============================================================================
+
+version: '3.9'
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Servicio de base de datos PostgreSQL 16
+  # ---------------------------------------------------------------------------
+  db:
+    image: postgres:16-alpine
+    container_name: futbol_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-futbol_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-cambiar_en_produccion}
+      POSTGRES_DB: ${DB_NAME:-futbol_db}
+    volumes:
+      - datos_postgres:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-futbol_user} -d ${DB_NAME:-futbol_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - red_futbol
+
+  # ---------------------------------------------------------------------------
+  # Servicio API REST (FastAPI + Uvicorn)
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: produccion
+    container_name: futbol_api
+    restart: unless-stopped
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --workers 4
+    environment:
+      - DATABASE_URL=postgresql://${DB_USER:-futbol_user}:${DB_PASSWORD:-cambiar_en_produccion}@db:5432/${DB_NAME:-futbol_db}
+      - ENTORNO=${ENTORNO:-produccion}
+      - LOG_NIVEL=${LOG_NIVEL:-INFO}
+      - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL:-}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+    volumes:
+      - ./datos:/app/datos
+      - ./config.yaml:/app/config.yaml:ro
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; httpx.get('http://localhost:8000/salud')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - red_futbol
+
+  # ---------------------------------------------------------------------------
+  # Servicio Dashboard (Streamlit)
+  # ---------------------------------------------------------------------------
+  tablero:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: produccion
+    container_name: futbol_tablero
+    restart: unless-stopped
+    command: streamlit run app_streamlit.py --server.port 8501 --server.address 0.0.0.0 --server.headless true
+    environment:
+      - DATABASE_URL=postgresql://${DB_USER:-futbol_user}:${DB_PASSWORD:-cambiar_en_produccion}@db:5432/${DB_NAME:-futbol_db}
+      - API_URL=http://api:8000
+      - ENTORNO=${ENTORNO:-produccion}
+    volumes:
+      - ./datos:/app/datos
+      - ./config.yaml:/app/config.yaml:ro
+    ports:
+      - "8501:8501"
+    depends_on:
+      - api
+    networks:
+      - red_futbol
+
+  # ---------------------------------------------------------------------------
+  # Servicio Programador (scheduler de tareas ETL + predicciones)
+  # ---------------------------------------------------------------------------
+  programador:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: produccion
+    container_name: futbol_programador
+    restart: unless-stopped
+    command: python -m ingesta_datos.programador
+    environment:
+      - DATABASE_URL=postgresql://${DB_USER:-futbol_user}:${DB_PASSWORD:-cambiar_en_produccion}@db:5432/${DB_NAME:-futbol_db}
+      - ENTORNO=${ENTORNO:-produccion}
+      - LOG_NIVEL=${LOG_NIVEL:-INFO}
+      - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL:-}
+    volumes:
+      - ./datos:/app/datos
+      - ./config.yaml:/app/config.yaml:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - red_futbol
+
+# ---------------------------------------------------------------------------
+# Volúmenes persistentes
+# ---------------------------------------------------------------------------
+volumes:
+  datos_postgres:
+    driver: local
+
+# ---------------------------------------------------------------------------
+# Red interna del sistema
+# ---------------------------------------------------------------------------
+networks:
+  red_futbol:
+    driver: bridge

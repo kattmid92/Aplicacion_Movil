@@ -1,0 +1,4 @@
+# file: C:\Users\DANIEL\Desktop\Aplicación_Movil\SistemaFutbol\ingesta_datos\scraper_respaldo.py
+# hypothesis_version: 6.151.9
+
+[2.0, 100, 200, 1024, '--config', '--directorio', '--liga', '--listar-ligas', '--pausa', '--sobreescribir', '--temporada', '--todas-las-ligas', 'Accept', 'AwayTeam', 'B1', 'D1', 'D2', 'Date', 'E0', 'E1', 'F1', 'F2', 'FTAG', 'FTHG', 'G1', 'HomeTeam', 'I1', 'I2', 'La Liga (España)', 'Ligue 1 (Francia)', 'Ligue 2 (Francia)', 'N1', 'P1', 'Pro League (Bélgica)', 'Ruta al config.yaml', 'SC0', 'SP1', 'SP2', 'Serie A (Italia)', 'Serie B (Italia)', 'Süper Lig (Turquía)', 'T1', 'User-Agent', '__main__', 'config.yaml', 'datos/crudos', 'directorio_crudos', 'etl', 'pausa_descarga_seg', 'pd.DataFrame', 'skip', 'store_true', 'utf-8']
