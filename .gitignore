@@ -43,6 +43,7 @@ datos/cache*/
 .hypothesis/
 
 # --- Logs ---
+logs/
 datos/registros/*.log
 *.log
 
@@ -77,6 +78,9 @@ Thumbs.db
 
 # --- Docker ---
 *.pid
+
+# --- Binarios locales ---
+tools/*.exe
 
 # --- Distribuciones ---
 *.tar.gz
