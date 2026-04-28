@@ -212,8 +212,8 @@ COLORES = {
 # ─────────────────────────────────────────────
 _PAGINAS = {
     # ── Principales ──
-    "🔥 Mejores Apuestas":    "Mejores",
     "📅 Por Fecha":           "Partidos",
+    "🔥 Mejores Apuestas":    "Mejores",
     "⚡ En Vivo":             "En Vivo",
     "🏆 Por Liga":            "Por Liga",
     "📈 Resultados":          "Resultados",
@@ -245,14 +245,14 @@ def _barra_lateral() -> str:
         _principales = list(_PAGINAS.keys())[:5]
         _avanzado    = list(_PAGINAS.keys())[5:]
 
-        if "nav_principal" not in st.session_state:
-            st.session_state["nav_principal"] = _principales[0]
+        if "nav_principal_v2" not in st.session_state:
+            st.session_state["nav_principal_v2"] = _principales[0]
 
         st.markdown("<div style='font-size:0.72rem;color:#4a5a6a;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;'>APUESTAS</div>", unsafe_allow_html=True)
         seleccion = st.radio(
             "nav_main",
             options=_principales,
-            key="nav_principal",
+            key="nav_principal_v2",
             label_visibility="collapsed",
         )
 
@@ -704,6 +704,8 @@ def _inyectar_html_partidos(partidos, api_activa, components, Path, json):
     # Leer siempre fresco (sin cache de Python)
     html = html_path.read_text(encoding="utf-8")
     datos_js = json.dumps(partidos, ensure_ascii=False)
+    api_base = os.environ.get("FUTBOLIA_API_URL") or os.environ.get("API_URL") or "http://localhost:8000"
+    html = html.replace("const API_BASE = 'http://localhost:8000';", f"const API_BASE = {json.dumps(api_base)};")
     # Inyectar datos — Streamlit reemplaza esta linea y el JS la detecta en init
     if "const PARTIDOS = [];" in html:
         html = html.replace("const PARTIDOS = [];", f"const PARTIDOS = {datos_js};")
@@ -719,10 +721,33 @@ def _inyectar_html_partidos(partidos, api_activa, components, Path, json):
 # ─────────────────────────────────────────────
 def _mostrar_partidos():
     import datetime as _dt
+    import json as _json
+    from pathlib import Path as _Path
+    import streamlit.components.v1 as _components
     from motor.fixtures_restantes import cargar_fixtures_restantes
 
     hoy = (_dt.datetime.utcnow() - _dt.timedelta(hours=5)).date()
     dias_es = {0: "Lunes", 1: "Martes", 2: "Miércoles", 3: "Jueves", 4: "Viernes", 5: "Sábado", 6: "Domingo"}
+
+    try:
+        fecha_iso = hoy.isoformat()
+        partidos_front = cargar_fixtures_restantes(
+            desde=fecha_iso,
+            hasta=fecha_iso,
+            limite=5000,
+        )
+    except Exception as _e:
+        partidos_front = []
+        st.warning(f"⚠️ Error al cargar partidos: {_e}")
+
+    _inyectar_html_partidos(
+        partidos_front,
+        st.session_state.get("api_activa", False),
+        _components,
+        _Path,
+        _json,
+    )
+    return
 
     st.markdown(
         "<div style='font-size:0.82rem;color:#7a8899;margin-bottom:16px;'>"
@@ -1946,7 +1971,6 @@ def main() -> None:
         _mostrar_mejores()
 
     elif pagina == "Partidos":
-        st.markdown("## 📅 Por Fecha")
         _mostrar_partidos()
 
     elif pagina == "En Vivo":
