@@ -1,4 +1,0 @@
-# file: C:\Users\DANIEL\Desktop\Aplicación_Movil\SistemaFutbol\motor\cuotas.py
-# hypothesis_version: 6.151.9
-
-[0.0, 1e-10, 1e-09, 1e-08, 0.01, 0.025, 0.045, 0.05, 0.12, 0.9999, 1.0, 1.01, '1X2', 'AMARILLO', 'ROJO', 'VERDE', 'alpha', 'cuota', 'cuota_empate', 'cuota_justa', 'cuota_local', 'cuota_visitante', 'cuotas', 'cuotas_validas', 'dict[str, float]', 'empate', 'errores', 'k_bandera', 'local', 'margen', 'margen_base', 'margen_maximo', 'margen_total', 'overround', 'prob_implicita', 'sin_arbitraje', 'todas_sobre_uno', 'valido', 'visitante']

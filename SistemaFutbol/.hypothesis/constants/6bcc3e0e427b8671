@@ -1,4 +1,0 @@
-# file: C:\Users\DANIEL\Desktop\Aplicación_Movil\SistemaFutbol\motor\riesgo.py
-# hypothesis_version: 6.151.9
-
-[0.0, 1e-07, 0.01, 0.1, 0.2, 0.25, 1.0, 12.0, 20.0, 100.0, 'AMARILLO', 'RD_norm', 'ROJO', 'VERDE', 'altitud', 'b', 'bandera', 'bvp', 'contraccion', 'dc', 'detalle', 'detalle_modelos', 'detalle_riesgo_datos', 'error_final_pp', 'error_mc_pp', 'fatiga', 'k_datos', 'motor_riesgo', 'pesos_riesgo_datos', 'prob_local', 'puntuacion', 'riesgo_datos', 'riesgo_modelo_pp', 'umbrales_banderas']

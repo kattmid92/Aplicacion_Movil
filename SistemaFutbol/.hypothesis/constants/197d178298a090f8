@@ -1,4 +1,0 @@
-# file: C:\Users\DANIEL\Desktop\Aplicación_Movil\SistemaFutbol\motor\alertas_push.py
-# hypothesis_version: 6.151.9
-
-[0.0, 10.0, 200, ', ', 'ALTO', 'BAJO', 'CRITICO', 'ERROR', 'ETL completado', 'INFO', 'MEDIO', 'OK', 'alertas', 'chat_id', 'deterioro', 'info', 'slack_webhook_url', 'telegram_bot_token', 'telegram_chat_id', 'text', 'timeout_segundos', 'ℹ️', '✅', '❌', '🔴', '🚨', '🟠', '🟡']

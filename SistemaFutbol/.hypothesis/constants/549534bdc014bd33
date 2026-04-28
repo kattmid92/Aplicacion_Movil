@@ -1,4 +1,0 @@
-# file: C:\Users\DANIEL\Desktop\Aplicación_Movil\SistemaFutbol\motor\montecarlo.py
-# hypothesis_version: 6.151.9
-
-[0.0, 1e-06, 0.002, 0.5, 1.0, 1.5, 2.5, 3.5, 100.0, 999.0, 10000, 500000, '3.0', 'N_max', 'N_min', 'N_usado', 'btts', 'competicion', 'config.yaml', 'contexto', 'convergio', 'datos', 'epsilon_estable', 'equipo_local', 'error_mc_pp', 'error_objetivo_pp', 'fecha', 'goles_local', 'goles_visitante', 'instantaneas', 'lambda_corr', 'lambda_local', 'lambda_visitante', 'montecarlo', 'np.ndarray', 'over_1_5', 'over_2_5', 'over_3_5', 'prob_empate', 'prob_local', 'prob_visitante', 'probabilidad', 'semilla', 'under_2_5', 'utf-8']

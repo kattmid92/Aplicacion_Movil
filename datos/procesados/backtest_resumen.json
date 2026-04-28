@@ -1,0 +1,1012 @@
+{
+  "calculado_en": "2026-04-28T13:04:15.572918+00:00",
+  "dias_ventana": 9999,
+  "global_30d": {
+    "total": 31403,
+    "aciertos_1x2": 16409,
+    "pct_1x2": 52.3,
+    "aciertos_ou": 17886,
+    "pct_ou": 57.0,
+    "aciertos_btts": 17259,
+    "pct_btts": 55.0,
+    "brier_medio": 0.1962,
+    "prob_media_acertados": 53.3
+  },
+  "global_total": {
+    "total": 31403,
+    "aciertos_1x2": 16409,
+    "pct_1x2": 52.3,
+    "aciertos_ou": 17886,
+    "pct_ou": 57.0,
+    "aciertos_btts": 17259,
+    "pct_btts": 55.0,
+    "brier_medio": 0.1962,
+    "prob_media_acertados": 53.3
+  },
+  "por_confianza": {
+    "alta": {
+      "total": 6262,
+      "aciertos_1x2": 4564,
+      "pct_1x2": 72.9,
+      "aciertos_ou": 3895,
+      "pct_ou": 62.2,
+      "aciertos_btts": 3411,
+      "pct_btts": 54.5,
+      "brier_medio": 0.1428,
+      "prob_media_acertados": 68.4
+    },
+    "media": {
+      "total": 9914,
+      "aciertos_1x2": 5513,
+      "pct_1x2": 55.6,
+      "aciertos_ou": 5475,
+      "pct_ou": 55.2,
+      "aciertos_btts": 5450,
+      "pct_btts": 55.0,
+      "brier_medio": 0.1967,
+      "prob_media_acertados": 53.5
+    },
+    "baja": {
+      "total": 15227,
+      "aciertos_1x2": 6332,
+      "pct_1x2": 41.6,
+      "aciertos_ou": 8516,
+      "pct_ou": 55.9,
+      "aciertos_btts": 8398,
+      "pct_btts": 55.2,
+      "brier_medio": 0.2178,
+      "prob_media_acertados": 42.4
+    }
+  },
+  "por_liga": {
+    "Premier League (Inglaterra)": {
+      "total": 3752,
+      "aciertos_1x2": 1948,
+      "pct_1x2": 51.9,
+      "aciertos_ou": 2117,
+      "pct_ou": 56.4,
+      "aciertos_btts": 2042,
+      "pct_btts": 54.4,
+      "brier_medio": 0.1985,
+      "prob_media_acertados": 52.7
+    },
+    "Serie A (Italia)": {
+      "total": 3750,
+      "aciertos_1x2": 1993,
+      "pct_1x2": 53.1,
+      "aciertos_ou": 1919,
+      "pct_ou": 51.2,
+      "aciertos_btts": 1960,
+      "pct_btts": 52.3,
+      "brier_medio": 0.1952,
+      "prob_media_acertados": 51.9
+    },
+    "La Liga (España)": {
+      "total": 3740,
+      "aciertos_1x2": 1941,
+      "pct_1x2": 51.9,
+      "aciertos_ou": 2167,
+      "pct_ou": 57.9,
+      "aciertos_btts": 2068,
+      "pct_btts": 55.3,
+      "brier_medio": 0.1978,
+      "prob_media_acertados": 50.7
+    },
+    "Ligue 1 (Francia)": {
+      "total": 3439,
+      "aciertos_1x2": 1713,
+      "pct_1x2": 49.8,
+      "aciertos_ou": 1925,
+      "pct_ou": 56.0,
+      "aciertos_btts": 1872,
+      "pct_btts": 54.4,
+      "brier_medio": 0.2012,
+      "prob_media_acertados": 51.7
+    },
+    "Bundesliga (Alemania)": {
+      "total": 3024,
+      "aciertos_1x2": 1558,
+      "pct_1x2": 51.5,
+      "aciertos_ou": 1832,
+      "pct_ou": 60.6,
+      "aciertos_btts": 1775,
+      "pct_btts": 58.7,
+      "brier_medio": 0.199,
+      "prob_media_acertados": 53.8
+    },
+    "Primeira Liga (Portugal)": {
+      "total": 3023,
+      "aciertos_1x2": 1664,
+      "pct_1x2": 55.0,
+      "aciertos_ou": 1740,
+      "pct_ou": 57.6,
+      "aciertos_btts": 1576,
+      "pct_btts": 52.1,
+      "brier_medio": 0.1823,
+      "prob_media_acertados": 58.6
+    },
+    "Eredivisie (Paises Bajos)": {
+      "total": 2953,
+      "aciertos_1x2": 1602,
+      "pct_1x2": 54.2,
+      "aciertos_ou": 1747,
+      "pct_ou": 59.2,
+      "aciertos_btts": 1640,
+      "pct_btts": 55.5,
+      "brier_medio": 0.1914,
+      "prob_media_acertados": 56.4
+    },
+    "Jupiler Pro League (Belgica)": {
+      "total": 2764,
+      "aciertos_1x2": 1401,
+      "pct_1x2": 50.7,
+      "aciertos_ou": 1495,
+      "pct_ou": 54.1,
+      "aciertos_btts": 1492,
+      "pct_btts": 54.0,
+      "brier_medio": 0.2005,
+      "prob_media_acertados": 52.7
+    },
+    "Champions League": {
+      "total": 1348,
+      "aciertos_1x2": 710,
+      "pct_1x2": 52.7,
+      "aciertos_ou": 808,
+      "pct_ou": 59.9,
+      "aciertos_btts": 742,
+      "pct_btts": 55.0,
+      "brier_medio": 0.1952,
+      "prob_media_acertados": 52.3
+    },
+    "Liga 1 (Perú)": {
+      "total": 1060,
+      "aciertos_1x2": 504,
+      "pct_1x2": 47.5,
+      "aciertos_ou": 618,
+      "pct_ou": 58.3,
+      "aciertos_btts": 610,
+      "pct_btts": 57.5,
+      "brier_medio": 0.2098,
+      "prob_media_acertados": 51.7
+    },
+    "Copa Libertadores": {
+      "total": 894,
+      "aciertos_1x2": 498,
+      "pct_1x2": 55.7,
+      "aciertos_ou": 524,
+      "pct_ou": 58.6,
+      "aciertos_btts": 486,
+      "pct_btts": 54.4,
+      "brier_medio": 0.1904,
+      "prob_media_acertados": 54.3
+    },
+    "Copa Sudamericana": {
+      "total": 892,
+      "aciertos_1x2": 472,
+      "pct_1x2": 52.9,
+      "aciertos_ou": 544,
+      "pct_ou": 61.0,
+      "aciertos_btts": 542,
+      "pct_btts": 60.8,
+      "brier_medio": 0.1961,
+      "prob_media_acertados": 53.4
+    },
+    "Europa League": {
+      "total": 592,
+      "aciertos_1x2": 303,
+      "pct_1x2": 51.2,
+      "aciertos_ou": 344,
+      "pct_ou": 58.1,
+      "aciertos_btts": 332,
+      "pct_btts": 56.1,
+      "brier_medio": 0.2001,
+      "prob_media_acertados": 52.1
+    },
+    "Mundial": {
+      "total": 118,
+      "aciertos_1x2": 64,
+      "pct_1x2": 54.2,
+      "aciertos_ou": 68,
+      "pct_ou": 57.6,
+      "aciertos_btts": 80,
+      "pct_btts": 67.8,
+      "brier_medio": 0.1961,
+      "prob_media_acertados": 49.5
+    },
+    "Copa América": {
+      "total": 54,
+      "aciertos_1x2": 38,
+      "pct_1x2": 70.4,
+      "aciertos_ou": 38,
+      "pct_ou": 70.4,
+      "aciertos_btts": 42,
+      "pct_btts": 77.8,
+      "brier_medio": 0.1566,
+      "prob_media_acertados": 55.6
+    }
+  },
+  "calibracion": [
+    {
+      "rango": "50–60%",
+      "total": 7679,
+      "aciertos": 4419,
+      "tasa_real": 57.5,
+      "tasa_esperada": 55.0,
+      "diferencia": 2.5
+    },
+    {
+      "rango": "60–70%",
+      "total": 4281,
+      "aciertos": 2937,
+      "tasa_real": 68.6,
+      "tasa_esperada": 65.0,
+      "diferencia": 3.6
+    },
+    {
+      "rango": "70–80%",
+      "total": 1685,
+      "aciertos": 1371,
+      "tasa_real": 81.4,
+      "tasa_esperada": 75.0,
+      "diferencia": 6.4
+    },
+    {
+      "rango": "80–90%",
+      "total": 296,
+      "aciertos": 256,
+      "tasa_real": 86.5,
+      "tasa_esperada": 85.0,
+      "diferencia": 1.5
+    }
+  ],
+  "sorpresas": [
+    {
+      "liga": "Bundesliga (Alemania)",
+      "fecha": "2020-11-21",
+      "local": "Bayern Munich",
+      "visitante": "Werder Bremen",
+      "resultado_real": "x",
+      "predicho_1x2": "1",
+      "pl": 0.836645,
+      "pe": 0.098477,
+      "pv": 0.064877,
+      "confianza": "alta",
+      "prob_resultado_real": 0.0985
+    },
+    {
+      "liga": "Bundesliga (Alemania)",
+      "fecha": "2024-01-21",
+      "local": "Bayern Munich",
+      "visitante": "Werder Bremen",
+      "resultado_real": "2",
+      "predicho_1x2": "1",
+      "pl": 0.836645,
+      "pe": 0.098477,
+      "pv": 0.064877,
+      "confianza": "alta",
+      "prob_resultado_real": 0.0649
+    },
+    {
+      "liga": "Bundesliga (Alemania)",
+      "fecha": "2017-09-22",
+      "local": "Bayern Munich",
+      "visitante": "Wolfsburg",
+      "resultado_real": "x",
+      "predicho_1x2": "1",
+      "pl": 0.829982,
+      "pe": 0.094428,
+      "pv": 0.07559,
+      "confianza": "alta",
+      "prob_resultado_real": 0.0944
+    },
+    {
+      "liga": "Eredivisie (Paises Bajos)",
+      "fecha": "2025-02-08",
+      "local": "PSV Eindhoven",
+      "visitante": "Willem II",
+      "resultado_real": "x",
+      "predicho_1x2": "1",
+      "pl": 0.82785,
+      "pe": 0.099667,
+      "pv": 0.072483,
+      "confianza": "alta",
+      "prob_resultado_real": 0.0997
+    },
+    {
+      "liga": "Copa Libertadores",
+      "fecha": "2024-05-29",
+      "local": "Estudiantes L.P.",
+      "visitante": "Huachipato",
+      "resultado_real": "2",
+      "predicho_1x2": "1",
+      "pl": 0.824915,
+      "pe": 0.125589,
+      "pv": 0.049496,
+      "confianza": "alta",
+      "prob_resultado_real": 0.0495
+    },
+    {
+      "liga": "Copa Libertadores",
+      "fecha": "2024-05-29",
+      "local": "Estudiantes L.P.",
+      "visitante": "Huachipato",
+      "resultado_real": "2",
+      "predicho_1x2": "1",
+      "pl": 0.824915,
+      "pe": 0.125589,
+      "pv": 0.049496,
+      "confianza": "alta",
+      "prob_resultado_real": 0.0495
+    },
+    {
+      "liga": "Primeira Liga (Portugal)",
+      "fecha": "2022-03-11",
+      "local": "Benfica",
+      "visitante": "Vizela",
+      "resultado_real": "x",
+      "predicho_1x2": "1",
+      "pl": 0.822029,
+      "pe": 0.117498,
+      "pv": 0.060472,
+      "confianza": "alta",
+      "prob_resultado_real": 0.1175
+    },
+    {
+      "liga": "Primeira Liga (Portugal)",
+      "fecha": "2017-01-14",
+      "local": "Benfica",
+      "visitante": "Boavista",
+      "resultado_real": "x",
+      "predicho_1x2": "1",
+      "pl": 0.82133,
+      "pe": 0.114052,
+      "pv": 0.064618,
+      "confianza": "alta",
+      "prob_resultado_real": 0.1141
+    },
+    {
+      "liga": "Primeira Liga (Portugal)",
+      "fecha": "2023-10-28",
+      "local": "Benfica",
+      "visitante": "Casa Pia",
+      "resultado_real": "x",
+      "predicho_1x2": "1",
+      "pl": 0.819854,
+      "pe": 0.119118,
+      "pv": 0.061028,
+      "confianza": "alta",
+      "prob_resultado_real": 0.1191
+    },
+    {
+      "liga": "Primeira Liga (Portugal)",
+      "fecha": "2025-11-09",
+      "local": "Benfica",
+      "visitante": "Casa Pia",
+      "resultado_real": "x",
+      "predicho_1x2": "1",
+      "pl": 0.819854,
+      "pe": 0.119118,
+      "pv": 0.061028,
+      "confianza": "alta",
+      "prob_resultado_real": 0.1191
+    },
+    {
+      "liga": "Primeira Liga (Portugal)",
+      "fecha": "2016-10-22",
+      "local": "Sp Lisbon",
+      "visitante": "Tondela",
+      "resultado_real": "x",
+      "predicho_1x2": "1",
+      "pl": 0.818388,
+      "pe": 0.105291,
+      "pv": 0.076322,
+      "confianza": "alta",
+      "prob_resultado_real": 0.1053
+    },
+    {
+      "liga": "Primeira Liga (Portugal)",
+      "fecha": "2019-05-11",
+      "local": "Sp Lisbon",
+      "visitante": "Tondela",
+      "resultado_real": "x",
+      "predicho_1x2": "1",
+      "pl": 0.818388,
+      "pe": 0.105291,
+      "pv": 0.076322,
+      "confianza": "alta",
+      "prob_resultado_real": 0.1053
+    }
+  ],
+  "aciertos_dificiles": [
+    {
+      "liga": "Premier League (Inglaterra)",
+      "fecha": "2019-09-21",
+      "local": "Burnley",
+      "visitante": "Norwich",
+      "resultado_real": "1",
+      "pl": 0.33507,
+      "pe": 0.330078,
+      "pv": 0.334853
+    },
+    {
+      "liga": "Ligue 1 (Francia)",
+      "fecha": "2017-03-31",
+      "local": "Guingamp",
+      "visitante": "Nancy",
+      "resultado_real": "1",
+      "pl": 0.336993,
+      "pe": 0.328919,
+      "pv": 0.334088
+    },
+    {
+      "liga": "Serie A (Italia)",
+      "fecha": "2025-09-19",
+      "local": "Lecce",
+      "visitante": "Cagliari",
+      "resultado_real": "2",
+      "pl": 0.339211,
+      "pe": 0.321565,
+      "pv": 0.339224
+    },
+    {
+      "liga": "La Liga (España)",
+      "fecha": "2019-04-07",
+      "local": "Getafe",
+      "visitante": "Ath Bilbao",
+      "resultado_real": "1",
+      "pl": 0.339385,
+      "pe": 0.33115,
+      "pv": 0.329465
+    },
+    {
+      "liga": "La Liga (España)",
+      "fecha": "2026-04-05",
+      "local": "Getafe",
+      "visitante": "Ath Bilbao",
+      "resultado_real": "1",
+      "pl": 0.339385,
+      "pe": 0.33115,
+      "pv": 0.329465
+    },
+    {
+      "liga": "La Liga (España)",
+      "fecha": "2024-11-23",
+      "local": "Las Palmas",
+      "visitante": "Mallorca",
+      "resultado_real": "2",
+      "pl": 0.338265,
+      "pe": 0.320426,
+      "pv": 0.341309
+    },
+    {
+      "liga": "Premier League (Inglaterra)",
+      "fecha": "2018-10-27",
+      "local": "Watford",
+      "visitante": "Huddersfield",
+      "resultado_real": "1",
+      "pl": 0.341974,
+      "pe": 0.325554,
+      "pv": 0.332472
+    },
+    {
+      "liga": "Premier League (Inglaterra)",
+      "fecha": "2018-08-25",
+      "local": "Huddersfield",
+      "visitante": "Cardiff",
+      "resultado_real": "x",
+      "pl": 0.341703,
+      "pe": 0.342917,
+      "pv": 0.315379
+    }
+  ],
+  "serie_temporal": [
+    {
+      "fecha": "2024-03-11",
+      "total": 2,
+      "aciertos": 1,
+      "pct": 50.0
+    },
+    {
+      "fecha": "2024-03-14",
+      "total": 1,
+      "aciertos": 0,
+      "pct": 0.0
+    },
+    {
+      "fecha": "2024-03-15",
+      "total": 1,
+      "aciertos": 1,
+      "pct": 100.0
+    },
+    {
+      "fecha": "2024-03-16",
+      "total": 1,
+      "aciertos": 0,
+      "pct": 0.0
+    },
+    {
+      "fecha": "2024-03-23",
+      "total": 2,
+      "aciertos": 0,
+      "pct": 0.0
+    },
+    {
+      "fecha": "2024-03-24",
+      "total": 3,
+      "aciertos": 1,
+      "pct": 33.3
+    },
+    {
+      "fecha": "2024-03-27",
+      "total": 1,
+      "aciertos": 1,
+      "pct": 100.0
+    },
+    {
+      "fecha": "2024-03-29",
+      "total": 2,
+      "aciertos": 0,
+      "pct": 0.0
+    },
+    {
+      "fecha": "2024-03-30",
+      "total": 3,
+      "aciertos": 2,
+      "pct": 66.7
+    },
+    {
+      "fecha": "2024-03-31",
+      "total": 3,
+      "aciertos": 1,
+      "pct": 33.3
+    },
+    {
+      "fecha": "2024-04-06",
+      "total": 5,
+      "aciertos": 2,
+      "pct": 40.0
+    },
+    {
+      "fecha": "2024-04-07",
+      "total": 3,
+      "aciertos": 3,
+      "pct": 100.0
+    },
+    {
+      "fecha": "2024-04-13",
+      "total": 3,
+      "aciertos": 2,
+      "pct": 66.7
+    },
+    {
+      "fecha": "2024-04-14",
+      "total": 3,
+      "aciertos": 3,
+      "pct": 100.0
+    },
+    {
+      "fecha": "2024-04-16",
+      "total": 2,
+      "aciertos": 1,
+      "pct": 50.0
+    },
+    {
+      "fecha": "2024-04-19",
+      "total": 2,
+      "aciertos": 0,
+      "pct": 0.0
+    },
+    {
+      "fecha": "2024-04-20",
+      "total": 4,
+      "aciertos": 4,
+      "pct": 100.0
+    },
+    {
+      "fecha": "2024-04-21",
+      "total": 2,
+      "aciertos": 1,
+      "pct": 50.0
+    },
+    {
+      "fecha": "2024-04-24",
+      "total": 1,
+      "aciertos": 0,
+      "pct": 0.0
+    },
+    {
+      "fecha": "2024-04-27",
+      "total": 2,
+      "aciertos": 1,
+      "pct": 50.0
+    },
+    {
+      "fecha": "2024-04-28",
+      "total": 4,
+      "aciertos": 2,
+      "pct": 50.0
+    },
+    {
+      "fecha": "2024-04-29",
+      "total": 2,
+      "aciertos": 2,
+      "pct": 100.0
+    },
+    {
+      "fecha": "2024-05-03",
+      "total": 3,
+      "aciertos": 1,
+      "pct": 33.3
+    },
+    {
+      "fecha": "2024-05-04",
+      "total": 2,
+      "aciertos": 2,
+      "pct": 100.0
+    },
+    {
+      "fecha": "2024-05-05",
+      "total": 3,
+      "aciertos": 1,
+      "pct": 33.3
+    },
+    {
+      "fecha": "2024-05-10",
+      "total": 1,
+      "aciertos": 0,
+      "pct": 0.0
+    },
+    {
+      "fecha": "2024-05-11",
+      "total": 4,
+      "aciertos": 2,
+      "pct": 50.0
+    },
+    {
+      "fecha": "2024-05-12",
+      "total": 3,
+      "aciertos": 3,
+      "pct": 100.0
+    },
+    {
+      "fecha": "2024-05-18",
+      "total": 3,
+      "aciertos": 0,
+      "pct": 0.0
+    },
+    {
+      "fecha": "2024-05-19",
+      "total": 3,
+      "aciertos": 2,
+      "pct": 66.7
+    },
+    {
+      "fecha": "2024-05-20",
+      "total": 2,
+      "aciertos": 2,
+      "pct": 100.0
+    },
+    {
+      "fecha": "2024-05-23",
+      "total": 1,
+      "aciertos": 1,
+      "pct": 100.0
+    },
+    {
+      "fecha": "2024-05-24",
+      "total": 1,
+      "aciertos": 0,
+      "pct": 0.0
+    },
+    {
+      "fecha": "2024-05-25",
+      "total": 3,
+      "aciertos": 1,
+      "pct": 33.3
+    },
+    {
+      "fecha": "2024-05-26",
+      "total": 3,
+      "aciertos": 2,
+      "pct": 66.7
+    },
+    {
+      "fecha": "2024-06-01",
+      "total": 1,
+      "aciertos": 1,
+      "pct": 100.0
+    },
+    {
+      "fecha": "2024-06-02",
+      "total": 3,
+      "aciertos": 2,
+      "pct": 66.7
+    },
+    {
+      "fecha": "2024-06-03",
+      "total": 2,
+      "aciertos": 0,
+      "pct": 0.0
+    },
+    {
+      "fecha": "2024-06-04",
+      "total": 2,
+      "aciertos": 1,
+      "pct": 50.0
+    },
+    {
+      "fecha": "2024-06-08",
+      "total": 4,
+      "aciertos": 2,
+      "pct": 50.0
+    },
+    {
+      "fecha": "2024-06-09",
+      "total": 3,
+      "aciertos": 1,
+      "pct": 33.3
+    },
+    {
+      "fecha": "2024-06-11",
+      "total": 1,
+      "aciertos": 0,
+      "pct": 0.0
+    },
+    {
+      "fecha": "2024-06-14",
+      "total": 1,
+      "aciertos": 1,
+      "pct": 100.0
+    },
+    {
+      "fecha": "2024-06-15",
+      "total": 3,
+      "aciertos": 1,
+      "pct": 33.3
+    },
+    {
+      "fecha": "2024-06-16",
+      "total": 3,
+      "aciertos": 1,
+      "pct": 33.3
+    },
+    {
+      "fecha": "2024-06-17",
+      "total": 1,
+      "aciertos": 0,
+      "pct": 0.0
+    },
+    {
+      "fecha": "2024-06-22",
+      "total": 4,
+      "aciertos": 2,
+      "pct": 50.0
+    },
+    {
+      "fecha": "2024-06-23",
+      "total": 4,
+      "aciertos": 3,
+      "pct": 75.0
+    },
+    {
+      "fecha": "2024-07-06",
+      "total": 3,
+      "aciertos": 2,
+      "pct": 66.7
+    },
+    {
+      "fecha": "2024-07-07",
+      "total": 5,
+      "aciertos": 1,
+      "pct": 20.0
+    },
+    {
+      "fecha": "2024-07-12",
+      "total": 1,
+      "aciertos": 0,
+      "pct": 0.0
+    },
+    {
+      "fecha": "2024-07-13",
+      "total": 3,
+      "aciertos": 2,
+      "pct": 66.7
+    },
+    {
+      "fecha": "2024-07-14",
+      "total": 4,
+      "aciertos": 3,
+      "pct": 75.0
+    },
+    {
+      "fecha": "2024-07-19",
+      "total": 1,
+      "aciertos": 0,
+      "pct": 0.0
+    },
+    {
+      "fecha": "2024-07-20",
+      "total": 3,
+      "aciertos": 2,
+      "pct": 66.7
+    },
+    {
+      "fecha": "2024-07-21",
+      "total": 4,
+      "aciertos": 1,
+      "pct": 25.0
+    },
+    {
+      "fecha": "2024-07-27",
+      "total": 4,
+      "aciertos": 2,
+      "pct": 50.0
+    },
+    {
+      "fecha": "2024-07-28",
+      "total": 3,
+      "aciertos": 2,
+      "pct": 66.7
+    },
+    {
+      "fecha": "2024-07-29",
+      "total": 1,
+      "aciertos": 0,
+      "pct": 0.0
+    },
+    {
+      "fecha": "2024-08-04",
+      "total": 1,
+      "aciertos": 0,
+      "pct": 0.0
+    }
+  ],
+  "distribucion_pred": {
+    "1": 21265,
+    "x": 244,
+    "2": 9894
+  },
+  "distribucion_real": {
+    "1": 14010,
+    "x": 7680,
+    "2": 9713
+  },
+  "por_año": {
+    "2016": {
+      "total": 1312,
+      "aciertos_1x2": 676,
+      "pct_1x2": 51.5,
+      "aciertos_ou": 695,
+      "pct_ou": 53.0,
+      "aciertos_btts": 679,
+      "pct_btts": 51.8,
+      "brier_medio": 0.1983,
+      "prob_media_acertados": 52.5
+    },
+    "2017": {
+      "total": 2738,
+      "aciertos_1x2": 1447,
+      "pct_1x2": 52.8,
+      "aciertos_ou": 1492,
+      "pct_ou": 54.5,
+      "aciertos_btts": 1455,
+      "pct_btts": 53.1,
+      "brier_medio": 0.1966,
+      "prob_media_acertados": 52.5
+    },
+    "2018": {
+      "total": 2644,
+      "aciertos_1x2": 1338,
+      "pct_1x2": 50.6,
+      "aciertos_ou": 1474,
+      "pct_ou": 55.7,
+      "aciertos_btts": 1416,
+      "pct_btts": 53.6,
+      "brier_medio": 0.1985,
+      "prob_media_acertados": 53.0
+    },
+    "2019": {
+      "total": 2683,
+      "aciertos_1x2": 1346,
+      "pct_1x2": 50.2,
+      "aciertos_ou": 1522,
+      "pct_ou": 56.7,
+      "aciertos_btts": 1455,
+      "pct_btts": 54.2,
+      "brier_medio": 0.2,
+      "prob_media_acertados": 53.0
+    },
+    "2020": {
+      "total": 2278,
+      "aciertos_1x2": 1115,
+      "pct_1x2": 48.9,
+      "aciertos_ou": 1222,
+      "pct_ou": 53.6,
+      "aciertos_btts": 1216,
+      "pct_btts": 53.4,
+      "brier_medio": 0.2035,
+      "prob_media_acertados": 53.2
+    },
+    "2021": {
+      "total": 3003,
+      "aciertos_1x2": 1547,
+      "pct_1x2": 51.5,
+      "aciertos_ou": 1643,
+      "pct_ou": 54.7,
+      "aciertos_btts": 1627,
+      "pct_btts": 54.2,
+      "brier_medio": 0.1978,
+      "prob_media_acertados": 53.5
+    },
+    "2022": {
+      "total": 4073,
+      "aciertos_1x2": 2152,
+      "pct_1x2": 52.8,
+      "aciertos_ou": 2295,
+      "pct_ou": 56.3,
+      "aciertos_btts": 2200,
+      "pct_btts": 54.0,
+      "brier_medio": 0.1952,
+      "prob_media_acertados": 53.3
+    },
+    "2023": {
+      "total": 4392,
+      "aciertos_1x2": 2328,
+      "pct_1x2": 53.0,
+      "aciertos_ou": 2522,
+      "pct_ou": 57.4,
+      "aciertos_btts": 2426,
+      "pct_btts": 55.2,
+      "brier_medio": 0.1949,
+      "prob_media_acertados": 53.6
+    },
+    "2024": {
+      "total": 4316,
+      "aciertos_1x2": 2343,
+      "pct_1x2": 54.3,
+      "aciertos_ou": 2620,
+      "pct_ou": 60.7,
+      "aciertos_btts": 2469,
+      "pct_btts": 57.2,
+      "brier_medio": 0.193,
+      "prob_media_acertados": 53.5
+    },
+    "2025": {
+      "total": 2888,
+      "aciertos_1x2": 1558,
+      "pct_1x2": 53.9,
+      "aciertos_ou": 1766,
+      "pct_ou": 61.1,
+      "aciertos_btts": 1674,
+      "pct_btts": 58.0,
+      "brier_medio": 0.1909,
+      "prob_media_acertados": 54.1
+    },
+    "2026": {
+      "total": 1076,
+      "aciertos_1x2": 559,
+      "pct_1x2": 52.0,
+      "aciertos_ou": 635,
+      "pct_ou": 59.0,
+      "aciertos_btts": 642,
+      "pct_btts": 59.7,
+      "brier_medio": 0.1935,
+      "prob_media_acertados": 54.5
+    }
+  },
+  "por_origen": {
+    "dc_mle": {
+      "total": 31403,
+      "aciertos_1x2": 16409,
+      "pct_1x2": 52.3,
+      "aciertos_ou": 17886,
+      "pct_ou": 57.0,
+      "aciertos_btts": 17259,
+      "pct_btts": 55.0,
+      "brier_medio": 0.1962,
+      "prob_media_acertados": 53.3
+    }
+  },
+  "aciertos": 16409,
+  "total": 31403
+}

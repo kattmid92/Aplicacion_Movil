@@ -1,0 +1,83 @@
+# =============================================================================
+# .gitignore — Sistema Probabilístico de Fútbol v3.0
+# =============================================================================
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+parts/
+var/
+sdist/
+wheels/
+.eggs/
+*.egg-link
+MANIFEST
+
+# --- Entornos virtuales ---
+.venv/
+venv/
+ENV/
+env/
+.env
+
+# --- Archivos de datos sensibles y artefactos ---
+datos/*.db
+datos/*.pkl
+datos/crudos/*.csv
+datos/procesados/*.parquet
+datos/procesados/*.csv
+datos/instantaneas/*.json
+datos/instantaneas/*.pkl
+datos/cache/
+datos/cache_api/
+datos/cache*/
+
+# --- Hypothesis ---
+.hypothesis/
+
+# --- Logs ---
+datos/registros/*.log
+*.log
+
+# --- Configuración local ---
+.env
+config.local.yaml
+
+# --- IDEs ---
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# --- Pytest / Cobertura ---
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# --- MyPy / Ruff ---
+.mypy_cache/
+.ruff_cache/
+
+# --- Jupyter ---
+.ipynb_checkpoints/
+*.ipynb
+
+# --- macOS ---
+.DS_Store
+Thumbs.db
+
+# --- Docker ---
+*.pid
+
+# --- Distribuciones ---
+*.tar.gz
+*.zip

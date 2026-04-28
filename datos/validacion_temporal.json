@@ -1,0 +1,86 @@
+{
+  "ventanas": [
+    {
+      "ventana": 1,
+      "desde": "2026-01-23",
+      "hasta": "2026-04-23",
+      "accuracy_1x2": 0.5394,
+      "brier_score": 0.5726,
+      "log_loss": 0.965,
+      "n_partidos": 875
+    },
+    {
+      "ventana": 2,
+      "desde": "2025-10-25",
+      "hasta": "2026-01-23",
+      "accuracy_1x2": 0.5508,
+      "brier_score": 0.5716,
+      "log_loss": 0.9633,
+      "n_partidos": 826
+    },
+    {
+      "ventana": 3,
+      "desde": "2025-07-27",
+      "hasta": "2025-10-25",
+      "accuracy_1x2": 0.5452,
+      "brier_score": 0.561,
+      "log_loss": 0.9499,
+      "n_partidos": 620
+    },
+    {
+      "ventana": 4,
+      "desde": "2025-04-28",
+      "hasta": "2025-07-27",
+      "accuracy_1x2": 0.4894,
+      "brier_score": 0.5911,
+      "log_loss": 0.9917,
+      "n_partidos": 282
+    },
+    {
+      "ventana": 5,
+      "desde": "2025-01-28",
+      "hasta": "2025-04-28",
+      "accuracy_1x2": 0.5161,
+      "brier_score": 0.5814,
+      "log_loss": 0.9789,
+      "n_partidos": 868
+    },
+    {
+      "ventana": 6,
+      "desde": "2024-10-30",
+      "hasta": "2025-01-28",
+      "accuracy_1x2": 0.5116,
+      "brier_score": 0.5978,
+      "log_loss": 1.0007,
+      "n_partidos": 821
+    },
+    {
+      "ventana": 7,
+      "desde": "2024-08-01",
+      "hasta": "2024-10-30",
+      "accuracy_1x2": 0.5563,
+      "brier_score": 0.5641,
+      "log_loss": 0.9516,
+      "n_partidos": 701
+    },
+    {
+      "ventana": 8,
+      "desde": "2024-05-03",
+      "hasta": "2024-08-01",
+      "accuracy_1x2": 0.5187,
+      "brier_score": 0.5876,
+      "log_loss": 0.9849,
+      "n_partidos": 268
+    }
+  ],
+  "global": {
+    "accuracy_1x2": 0.5325,
+    "brier_score": 0.577,
+    "log_loss": 0.9713,
+    "n_partidos": 5268
+  },
+  "config": {
+    "n_ventanas": 8,
+    "dias_validacion": 90
+  }
+}

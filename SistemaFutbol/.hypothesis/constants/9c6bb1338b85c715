@@ -1,4 +1,0 @@
-# file: C:\Users\DANIEL\Desktop\Aplicación_Movil\SistemaFutbol\motor\ensamble_bma.py
-# hypothesis_version: 6.151.9
-
-[-1000000.0, 0.0, 1e-10, 1e-07, 0.05, 0.5, 1.0, 2.5, 100.0, '--liga', '.', '1X2', '_', '__main__', 'btts', 'config.yaml', 'crear_todas_tablas', 'dias_actualizacion', 'dixon_coles', 'empate', 'ensamble', 'goles_total', 'lambda_local', 'lambda_visitante', 'local', 'marcador_exacto', 'matriz_marcadores', 'modelo_b', 'motor.base_datos', 'over_', 'over_1_5', 'over_2_5', 'over_3_5', 'peso_minimo', 'pesos_modelos', 'poisson_bivariado', 'prob_empate', 'prob_local', 'prob_visitante', 'resultado', 'riesgo_modelo', 'total_goles', 'under_2_5', 'utf-8', 'visitante']
