@@ -226,6 +226,7 @@ _PAGINAS = {
     "🧪 Simulaciones":        "Centro Simulaciones",
     "⚖️ Comparar Modelos":    "Comparar Modelos",
     "🧾 Cobertura Datos":     "Cobertura Datos",
+    "📉 Calibración":         "Calibracion",
     "📈 Historial":           "Backtest",
     "🔬 Backtest Admin":      "BacktestAdmin",
 }
@@ -1990,6 +1991,10 @@ def main() -> None:
     elif pagina == "Cobertura Datos":
         from interfaz.paginas.cobertura_datos import mostrar_cobertura_datos
         mostrar_cobertura_datos()
+
+    elif pagina == "Calibracion":
+        from interfaz.paginas.calibracion_dashboard import mostrar_calibracion_dashboard
+        mostrar_calibracion_dashboard()
 
     elif pagina == "Backtest":
         from interfaz.paginas.vista_backtest import mostrar_vista_backtest
