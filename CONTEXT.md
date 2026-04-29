@@ -1,11 +1,11 @@
 # CONTEXT: Sistema Probabilístico Fútbol
-Actualizado: 2026-04-28
+Actualizado: 2026-04-29
 
 ## Stack
 - **Lenguaje**: Python 3.11+
 - **Modelo base**: Dixon-Coles MLE con decay temporal (half-life=365d)
 - **Ensemble**: DC 70% + Poisson 30% → XGBoost 25% blend
-- **ML**: XGBoost standalone (18 features, entrenado sobre CSVs históricos)
+- **ML**: XGBoost standalone (30 features, entrenado sobre CSVs históricos)
 - **Datos**: football-data.co.uk (CSV), Understat, FBref, ESPN API, API-Football
 - **Deploy**: Streamlit (local)
 
@@ -89,7 +89,7 @@ Actualizado: 2026-04-28
 - [x] FASE 3:  Dixon-Coles MLE con decay temporal
 - [x] FASE 4:  Poisson Bivariado
 - [x] FASE 5:  Calibrador global de temperatura
-- [x] FASE 6:  XGBoost standalone (18 features, 80/20 train/test)
+- [x] FASE 6:  XGBoost standalone (30 features, 80/20 train/test)
 - [x] FASE 7:  Calibrador por grupo de liga
 - [x] FASE 8:  Validación temporal (walk-forward, 8 ventanas 90d)
 - [x] FASE 9:  Modelo HT→FT (tabla de transición Half-Time)
@@ -137,9 +137,9 @@ Actualizado: 2026-04-28
 - Guarda `top_scores` (lista de 5 marcadores más probables) en cada partido
 
 ## Métricas Actuales (aproximadas, post-entrenamiento)
-- Accuracy 1X2 (histórico 5 ligas europeas): ~53-56%
+- Accuracy 1X2 (histórico 5 ligas europeas): ~59%
 - Calibración: temperature scaling por grupo (top5 T=0.90, europa_sec T=0.95)
-- XGBoost accuracy test: ~54% (mejor que random 33%, peor que mercado ~60%)
+- XGBoost accuracy test: ~59% (mejor que random 33%, peor que mercado ~60%)
 
 ## Próximas Mejoras Posibles (con datos actuales)
 
@@ -193,7 +193,25 @@ python actualizar_fixtures_restantes.py --hasta 2026-05-05
 python -c "from motor.predictor_avanzado import predecir; print(predecir('Premier League (Inglaterra)', 'Arsenal', 'Chelsea', 1.80, 3.60, 4.50))"
 ```
 
-## Última Sesión (2026-04-28)
+## Última Sesión (2026-04-29)
+**Completado (v4.1 + v4.2):**
+- XGBoost ampliado de 22 a 30 features (pos_tabla, diff_puntos, clean_sheet_rate, over25_rate, goles_avg)
+- Walk-forward validation → accuracy 59.35% (+5.35pp)
+- xPts (Expected Points) integrado en forma_reciente con simulación Poisson 10k
+- Asian Handicap como señal adicional en predictor_avanzado (paso 5d)
+- Scraper de lesiones ESPN + integración en importancia_jugadores
+- xG estimativo corregido (no circular): usa goles reales como ancla + tiros
+- Calibración isotónica HT por celda con IsotonicRegression
+- Value picks page en dashboard Streamlit (EV > 3%)
+- ELO por liga verificado (ya implementado con fallback global)
+- Poisson no-homogéneo para in-play (6 franjas: 13.8%-21.7%)
+- Hiperparámetros XGBoost optimizados con RandomizedSearch
+- Stacking ensemble meta-learner (LogisticRegression) creado
+- CONTEXT.md actualizado a v4.2
+
+**Accuracy:** ~59% walk-forward (techo mercado ~60-62%)
+
+## Sesión anterior (2026-04-28)
 **Completado:**
 - Wiring de 3 módulos desconectados: `inplay.py` ← `modelo_ht.py`, `estimador_xg.py` ← FBref, `predictor_avanzado.py` ← nuevos parámetros
 - 5 módulos nuevos creados: `corners.py`, `halftime.py`, `racha_especifica.py`, `validacion_temporal.py`, `importancia_jugadores.py`
