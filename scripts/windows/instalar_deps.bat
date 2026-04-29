@@ -2,7 +2,8 @@
 REM instalar_deps.bat - Prepara .venv e instala dependencias clave del proyecto
 
 setlocal
-cd /d "%~dp0"
+set "PROJECT_ROOT=%~dp0..\.."
+cd /d "%PROJECT_ROOT%"
 
 echo ============================================================
 echo  FutbolIA v4.0 - Instalacion de dependencias

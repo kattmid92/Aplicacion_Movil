@@ -1,11 +1,20 @@
 # -*- coding: utf-8 -*-
+# ruff: noqa: E402
 """
 Script de diagnóstico para verificar conexión con API-Football.
-Ejecutar: python diagnostico_api.py
+Ejecutar: python scripts/diagnostico/diagnostico_api.py
 Compatible con Windows (sin emojis que rompan cp1252).
 """
-import httpx
 from datetime import date, timedelta
+from pathlib import Path
+import sys
+
+import httpx
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
 from motor.credenciales import api_football_key_principal
 
 API_KEY  = api_football_key_principal()

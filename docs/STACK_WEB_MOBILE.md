@@ -11,7 +11,7 @@ Este repo ya puede trabajarse como un stack unico desde la misma raiz:
 1. Instala dependencias Python:
 
 ```powershell
-.\instalar_deps.bat
+.\scripts\windows\instalar_deps.bat
 ```
 
 2. Levanta backend y web:

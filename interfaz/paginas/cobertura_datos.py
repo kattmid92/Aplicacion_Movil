@@ -182,13 +182,13 @@ def _tabla_fuentes_sugeridas() -> pd.DataFrame:
                 "Fuente": "football-data.co.uk",
                 "Cobertura": "Ligas europeas por temporada",
                 "Formato": "CSV",
-                "Integracion": "Usar actualizar_datos.py --solo-csv",
+                "Integracion": "Usar scripts/datos/actualizar_datos.py --solo-csv",
             },
             {
                 "Fuente": "API-Football",
                 "Cobertura": "Copas + ligas adicionales",
                 "Formato": "API",
-                "Integracion": "Usar actualizar_datos.py --solo-api",
+                "Integracion": "Usar scripts/datos/actualizar_datos.py --solo-api",
             },
             {
                 "Fuente": "Ligas/Federaciones oficiales",
@@ -327,9 +327,9 @@ def mostrar_cobertura_datos() -> None:
     st.code(
         "\n".join(
             [
-                "python actualizar_datos.py --solo-csv",
-                "python actualizar_datos.py --solo-api",
-                "python descargar_y_entrenar.py",
+                "python scripts/datos/actualizar_datos.py --solo-csv",
+                "python scripts/datos/actualizar_datos.py --solo-api",
+                "python scripts/datos/descargar_y_entrenar.py",
             ]
         ),
         language="bash",

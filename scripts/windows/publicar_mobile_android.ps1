@@ -4,7 +4,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+$projectRoot = (Resolve-Path (Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) "..\..")).Path
 $mobileDir = Join-Path $projectRoot "mobile"
 $logsDir = Join-Path $projectRoot "logs"
 $toolsDir = Join-Path $projectRoot "tools"

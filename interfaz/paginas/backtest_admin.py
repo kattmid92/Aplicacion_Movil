@@ -57,8 +57,10 @@ def _seccion(titulo: str) -> None:
 
 
 def _color_pct(pct: float) -> str:
-    if pct >= 60: return _V
-    if pct >= 45: return _A
+    if pct >= 60:
+        return _V
+    if pct >= 45:
+        return _A
     return _R
 
 
@@ -74,7 +76,7 @@ def _cargar_resumen() -> dict:
 def _total_lineas(path: Path) -> int:
     if not path.exists():
         return 0
-    return sum(1 for l in path.read_text(encoding="utf-8").splitlines() if l.strip())
+    return sum(1 for linea in path.read_text(encoding="utf-8").splitlines() if linea.strip())
 
 
 # ── Sección: acciones (cosechar + recalcular) ─────────────────────────────────
@@ -233,8 +235,8 @@ def _panel_acciones() -> None:
     n_pred = _total_lineas(PRED_LOG)
     n_res  = _total_lineas(RESULTS_LOG)
     retro  = sum(
-        1 for l in (RESULTS_LOG.read_text(encoding="utf-8").splitlines() if RESULTS_LOG.exists() else [])
-        if l.strip() and '"retroactivo' in l
+        1 for linea in (RESULTS_LOG.read_text(encoding="utf-8").splitlines() if RESULTS_LOG.exists() else [])
+        if linea.strip() and '"retroactivo' in linea
     )
     st.markdown(
         f"<div style='background:{_BG2};border:1px solid {_BRD};border-radius:10px;"
@@ -271,11 +273,8 @@ def _panel_acciones() -> None:
             if st.button("📥 Solo descargar CSVs nuevos", use_container_width=True, key="btn_dl_csv"):
                 with st.spinner("Descargando CSVs…"):
                     try:
-                        import sys, time
-                        from pathlib import Path
-                        sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-                        import descargar_y_entrenar as dye
-                        archivos = dye.fase_descarga()
+                        from scripts.datos import descargar_y_entrenar as dye
+                        archivos = dye.fase_descarga(dye.args_default())
                         st.success(f"✅ {len(archivos)} archivos OK")
                     except Exception as ex:
                         st.error(f"❌ {ex}")
@@ -295,14 +294,10 @@ def _panel_acciones() -> None:
                     )
 
                 try:
-                    import sys
-                    from pathlib import Path
-                    sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-                    import pandas as pd, descargar_y_entrenar as dye
+                    from scripts.datos import descargar_y_entrenar as dye
 
                     _upd(5, "Cargando datos históricos…")
-                    archivos = [p for p in (Path(__file__).resolve().parent.parent.parent / "datos" / "crudos").glob("*.csv")]
-                    df_total = dye.fase_carga(archivos)
+                    df_total = dye.fase_carga()
 
                     _upd(20, f"Entrenando Dixon-Coles ({len(df_total):,} partidos)…")
                     dye.fase_entrenar_dixon_coles(df_total)
@@ -364,7 +359,7 @@ def _panel_global(resumen: dict) -> None:
             f"<div style='font-size:0.85rem;color:#8a9aaa;'>"
             f"El log tiene resultados pero aún no se calcularon las métricas.<br>"
             f"→ Haz clic en <b style='color:#f0f0f0;'>🧮 Recalcular métricas</b> (dejando la ventana en 9999 días)."
-            f"</div></div>",
+            "</div></div>",
             unsafe_allow_html=True,
         )
         return
@@ -443,7 +438,7 @@ def _panel_global(resumen: dict) -> None:
                 f"<span style='color:{col_};font-weight:700;'>{dist_r.get(k,0)} ({dist_r.get(k,0)/n*100:.0f}%)</span>"
                 for k, lbl, col_ in [("1","Local gana",_V),("x","Empate",_A),("2","Visitante gana",_R)]
             ) +
-            f"</div></div>",
+            "</div></div>",
             unsafe_allow_html=True,
         )
 

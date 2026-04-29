@@ -935,10 +935,10 @@ def _mostrar_panel_actualizacion():
     st.markdown("##### ⚡ Ejecutar ahora")
     col_a, col_b, col_c, col_d = st.columns(4)
     acciones = [
-        (col_a, "🔄", "Actualización completa", "CSV + API + Re-entrenar", "btn_todo", ["actualizar_datos.py"]),
-        (col_b, "📥", "Solo ligas europeas",    "Premier, LaLiga, Serie A...", "btn_csv", ["actualizar_datos.py","--solo-csv"]),
-        (col_c, "🌐", "Champions & Copas",       "Libertadores, Liga1 Perú...", "btn_api", ["actualizar_datos.py","--solo-api"]),
-        (col_d, "🧠", "Re-entrenar modelos",     "Sin descargar datos nuevos", "btn_entrenar", ["descargar_y_entrenar.py"]),
+        (col_a, "🔄", "Actualización completa", "CSV + API + Re-entrenar", "btn_todo", ["scripts/datos/actualizar_datos.py"]),
+        (col_b, "📥", "Solo ligas europeas",    "Premier, LaLiga, Serie A...", "btn_csv", ["scripts/datos/actualizar_datos.py","--solo-csv"]),
+        (col_c, "🌐", "Champions & Copas",       "Libertadores, Liga1 Perú...", "btn_api", ["scripts/datos/actualizar_datos.py","--solo-api"]),
+        (col_d, "🧠", "Re-entrenar modelos",     "Sin descargar datos nuevos", "btn_entrenar", ["scripts/datos/descargar_y_entrenar.py"]),
     ]
     for col, icon, titulo, desc, key, cmd in acciones:
         with col:

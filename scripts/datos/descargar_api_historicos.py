@@ -1,20 +1,26 @@
+# ruff: noqa: E402
 """
 Descarga historicos via API-Football para las ligas no cubiertas por football-data.
 
 Uso:
-    python descargar_api_historicos.py
+    python scripts/datos/descargar_api_historicos.py
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import sys
 import time
 from datetime import date
 from pathlib import Path
 
 import httpx
 import pandas as pd
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from motor.credenciales import api_football_key_principal
 from motor.rutas_datos import (
@@ -272,7 +278,7 @@ def main() -> None:
         print(f"  {nombre:30s} -> {cantidad:,} partidos -> {path.name}")
         total_partidos += cantidad
     print(f"\n  Total partidos historicos disponibles: {total_partidos:,}")
-    print("  Siguiente paso: python descargar_y_entrenar.py\n")
+    print("  Siguiente paso: python scripts/datos/descargar_y_entrenar.py\n")
 
 
 if __name__ == "__main__":

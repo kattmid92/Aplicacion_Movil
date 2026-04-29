@@ -53,8 +53,12 @@ Actualizado: 2026-04-29
 │   ├── pesos_ensemble.json       ← pesos optimizados
 │   ├── xgb_standalone.pkl        ← modelo XGBoost entrenado
 │   └── validacion_temporal.json  ← métricas walk-forward
-├── actualizar_fixtures_restantes.py  ← scraper + predicciones
-└── descargar_y_entrenar.py           ← pipeline entrenamiento (10 fases)
+├── scripts/
+│   ├── datos/
+│   │   ├── actualizar_fixtures_restantes.py  ← scraper + predicciones
+│   │   └── descargar_y_entrenar.py           ← pipeline entrenamiento (10 fases)
+│   ├── diagnostico/
+│   └── windows/
 ```
 
 ## Estado Actual — Capas activas en predictor_avanzado.py
@@ -83,7 +87,7 @@ Actualizado: 2026-04-29
 - [x] Paso 6c: Top 5 scores más probables exportados
 - [x] Paso 7:  Nivel de confianza
 
-## Pipeline de Entrenamiento (descargar_y_entrenar.py) — 10 Fases
+## Pipeline de Entrenamiento (`scripts/datos/descargar_y_entrenar.py`) — 10 Fases
 - [x] FASE 1:  Descarga CSVs football-data.co.uk (8 ligas, 2016-2026)
 - [x] FASE 1B: Understat xG (top 5 europeas)
 - [x] FASE 1C: FBref xG (Championship, Eredivisie, Primeira Liga, etc.)
@@ -132,7 +136,7 @@ Actualizado: 2026-04-29
 - Resultado guardado en `datos/pesos_ensemble.json`
 - `cargar_pesos()` retorna defaults si no se ha optimizado aún
 
-### actualizar_fixtures_restantes.py
+### `scripts/datos/actualizar_fixtures_restantes.py`
 - Fuentes: ESPN + football-data.co.uk + API-Football cache local
 - Extrae: `arbitro`, `ciudad`, `fecha_utc`, `cuota_over25`, `cuota_under25`
 - Llama predictor con todos los kwargs nuevos
@@ -178,19 +182,19 @@ Si quieres continuar mejorando el modelo:
 - `motor/predictor_avanzado.py` — pipeline principal, añadir capas aquí
 - `motor/racha_especifica.py` — añadir clean sheets o racha de goles
 - `motor/xgb_standalone.py` — añadir features al vector de 18
-- `descargar_y_entrenar.py` — añadir fases de entrenamiento nuevas
+- `scripts/datos/descargar_y_entrenar.py` — añadir fases de entrenamiento nuevas
 
 Si quieres mejorar el scraping/datos:
 - `scrapers/` — añadir scrapers nuevos
-- `actualizar_fixtures_restantes.py` — integrar nuevas fuentes de datos
+- `scripts/datos/actualizar_fixtures_restantes.py` — integrar nuevas fuentes de datos
 
 ## Comandos Útiles
 ```bash
 # Reentrenar todo el modelo desde cero (~15-20 min)
-python descargar_y_entrenar.py
+python scripts/datos/descargar_y_entrenar.py
 
 # Actualizar fixtures de los próximos 7 días
-python actualizar_fixtures_restantes.py --hasta 2026-05-05
+python scripts/datos/actualizar_fixtures_restantes.py --hasta 2026-05-05
 
 # Test rápido del predictor
 python -c "from motor.predictor_avanzado import predecir; print(predecir('Premier League (Inglaterra)', 'Arsenal', 'Chelsea', 1.80, 3.60, 4.50))"
@@ -221,7 +225,7 @@ python -c "from motor.predictor_avanzado import predecir; print(predecir('Premie
 - 4 mejoras finales: `over_under_market.py`, `modelo_ht.py`, `optimizador_ensemble.py`, tarjetas/faltas en XGBoost, export top_scores
 - Bugs corregidos: XGBoost data leakage, calibrador_liga interface mismatch, return dict mismatch
 - `top_scores` guardado en JSON/CSV de fixtures
-- FASE 9 (modelo_ht) + FASE 10 (optimizador) añadidas a `descargar_y_entrenar.py`
+- FASE 9 (modelo_ht) + FASE 10 (optimizador) añadidas a `scripts/datos/descargar_y_entrenar.py`
 - `recargar_parametros()` extendido para limpiar todos los caches (16 módulos)
 
 **Todo verificado:** 12/12 módulos importan OK, sintaxis AST válida en todos los archivos

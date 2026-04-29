@@ -3,13 +3,13 @@ programar_actualizacion.py — Configura una tarea automática cada 3 días
 para mantener los datos siempre actualizados.
 
 Crea una tarea en el Programador de Tareas de Windows que ejecuta
-actualizar_datos.py cada 3 días a las 6:00 AM (hora Perú).
+scripts/datos/actualizar_datos.py cada 3 días a las 6:00 AM (hora Perú).
 
 Uso:
-    python programar_actualizacion.py --instalar
-    python programar_actualizacion.py --desinstalar
-    python programar_actualizacion.py --estado
-    python programar_actualizacion.py --ejecutar-ahora
+    python scripts/windows/programar_actualizacion.py --instalar
+    python scripts/windows/programar_actualizacion.py --desinstalar
+    python scripts/windows/programar_actualizacion.py --estado
+    python scripts/windows/programar_actualizacion.py --ejecutar-ahora
 """
 
 import argparse
@@ -29,9 +29,9 @@ if hasattr(sys.stderr, "reconfigure"):
 
 NOMBRE_TAREA  = "FutbolIA_Actualizacion"
 
-DIR_BASE   = Path(__file__).parent.resolve()
+DIR_BASE   = Path(__file__).resolve().parents[2]
 PYTHON_EXE = sys.executable
-SCRIPT     = DIR_BASE / "actualizar_datos.py"
+SCRIPT     = DIR_BASE / "scripts" / "datos" / "actualizar_datos.py"
 LOG_FILE   = DIR_BASE / "logs" / "actualizacion.log"
 
 
@@ -188,7 +188,7 @@ def estado():
 
 def ejecutar_ahora():
     sep("EJECUTANDO ACTUALIZACIÓN AHORA")
-    print("  🚀 Iniciando actualizar_datos.py...\n")
+    print("  🚀 Iniciando scripts/datos/actualizar_datos.py...\n")
     try:
         result = subprocess.run(
             [PYTHON_EXE, str(SCRIPT)],
@@ -231,10 +231,10 @@ def main():
         parser.print_help()
         print("""
   Ejemplos:
-    python programar_actualizacion.py --instalar       → activa las 3 tareas
-    python programar_actualizacion.py --estado         → ver próximas ejecuciones
-    python programar_actualizacion.py --ejecutar-ahora → actualizar datos ya
-    python programar_actualizacion.py --desinstalar    → eliminar las 3 tareas
+    python scripts/windows/programar_actualizacion.py --instalar       → activa las 3 tareas
+    python scripts/windows/programar_actualizacion.py --estado         → ver próximas ejecuciones
+    python scripts/windows/programar_actualizacion.py --ejecutar-ahora → actualizar datos ya
+    python scripts/windows/programar_actualizacion.py --desinstalar    → eliminar las 3 tareas
 
   Horario configurado:
     ✅ Lunes     06:00 AM  (partidos del domingo/lunes)

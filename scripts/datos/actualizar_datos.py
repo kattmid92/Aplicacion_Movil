@@ -1,3 +1,4 @@
+# ruff: noqa: E402
 """
 Actualizacion incremental de datos hasta una fecha de corte.
 
@@ -15,9 +16,14 @@ import subprocess
 import sys
 import time
 from datetime import date, timedelta
+from pathlib import Path
 
 import httpx
 import pandas as pd
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from motor.credenciales import api_football_key_principal
 from motor.rutas_datos import (
@@ -369,8 +375,9 @@ def actualizar_api(
 
 def re_entrenar() -> None:
     sep("FASE 3 - REENTRENANDO MODELOS")
-    print("  Ejecutando descargar_y_entrenar.py ...")
-    result = subprocess.run([sys.executable, "descargar_y_entrenar.py"], capture_output=False)
+    script = PROJECT_ROOT / "scripts" / "datos" / "descargar_y_entrenar.py"
+    print(f"  Ejecutando {script.relative_to(PROJECT_ROOT)} ...")
+    result = subprocess.run([sys.executable, str(script)], cwd=PROJECT_ROOT, capture_output=False)
     if result.returncode == 0:
         print("  OK - modelos actualizados correctamente")
     else:

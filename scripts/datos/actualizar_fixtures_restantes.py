@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# ruff: noqa: E402
 """
 Scraper multi-fuente para partidos restantes.
 
@@ -13,12 +14,17 @@ import argparse
 import csv
 import json
 import math
+import sys
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 import httpx
 import pandas as pd
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from motor.rutas_datos import (
     ANIO_INCREMENTAL_ACTUAL,
@@ -31,7 +37,7 @@ from motor.rutas_datos import (
 )
 
 TZ_LIMA = timezone(timedelta(hours=-5))
-ROOT = Path(__file__).resolve().parent
+ROOT = PROJECT_ROOT
 SCRAPER_NOMBRE = "espn_fixtures"
 OUT_CSV = PROCESADOS_DIR / "fixtures_restantes.csv"
 OUT_JSON = CACHE_DIR / "fixtures_restantes.json"

@@ -11,8 +11,8 @@ Fuentes de datos
   football-data.co.uk (CSV)  ·  Understat  ·  FBref  ·  ESPN API  ·  API-Football
             │
             ▼
-    descargar_y_entrenar.py   ←  entrenamiento (10 fases)
-    actualizar_fixtures_restantes.py  ←  scraping + predicciones diarias
+    scripts/datos/descargar_y_entrenar.py   ←  entrenamiento (10 fases)
+    scripts/datos/actualizar_fixtures_restantes.py  ←  scraping + predicciones diarias
             │
             ▼
     motor/predictor_avanzado.py  (22 capas)
@@ -86,8 +86,12 @@ Fuentes de datos
 │   ├── pesos_ensemble.json
 │   ├── xgb_standalone.pkl        ← convención legacy, ignorado en git
 │   └── modelo_ht.pkl             ← convención legacy, ignorado en git
-├── descargar_y_entrenar.py       ← pipeline de entrenamiento completo
-├── actualizar_fixtures_restantes.py  ← scraper + predicciones diarias
+├── scripts/
+│   ├── datos/
+│   │   ├── descargar_y_entrenar.py       ← pipeline de entrenamiento completo
+│   │   └── actualizar_fixtures_restantes.py  ← scraper + predicciones diarias
+│   ├── diagnostico/
+│   └── windows/
 ├── config.yaml                   ← parámetros centralizados
 └── requirements.txt
 ```
@@ -109,10 +113,10 @@ pip install -r requirements.txt
 cp .env.example .env            # editar con tus API keys
 
 # 4. Entrenar modelos (primera vez)
-python descargar_y_entrenar.py
+python scripts/datos/descargar_y_entrenar.py
 
 # 5. Actualizar predicciones
-python actualizar_fixtures_restantes.py
+python scripts/datos/actualizar_fixtures_restantes.py
 
 # 6. Dashboard
 streamlit run app_streamlit.py

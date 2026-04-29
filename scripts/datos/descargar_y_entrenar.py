@@ -1,3 +1,4 @@
+# ruff: noqa: E402
 """
 Script automatizado: Descarga históricos 2016-2026 de ligas europeas
 y entrena los modelos Dixon-Coles y Poisson Bivariado.
@@ -8,7 +9,7 @@ NO están disponibles como CSV históricos gratuitos — se usan solo para datos
 en vivo via API-Football.
 
 Uso:
-    python descargar_y_entrenar.py
+    python scripts/datos/descargar_y_entrenar.py
 """
 
 import argparse
@@ -16,6 +17,10 @@ import sys
 import time
 from datetime import date
 from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from motor.rutas_datos import (
     ANIO_INCREMENTAL_ACTUAL,
@@ -118,6 +123,18 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--forzar", action="store_true", help="Redescarga aunque exista el CSV.")
     return parser.parse_args()
+
+
+def args_default() -> argparse.Namespace:
+    """Argumentos seguros para uso interno sin leer sys.argv de Streamlit."""
+    return argparse.Namespace(
+        desde=None,
+        hasta=None,
+        temporada=None,
+        solo_actual=True,
+        historico_completo=False,
+        forzar=False,
+    )
 
 
 def separador(titulo):

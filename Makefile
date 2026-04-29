@@ -52,7 +52,7 @@ predecir:
 
 fixtures-restantes:
 	@echo "Actualizando fixtures restantes multi-fuente..."
-	$(PYTHON) actualizar_fixtures_restantes.py
+	$(PYTHON) scripts/datos/actualizar_fixtures_restantes.py
 
 backtest:
 	@echo "Ejecutando backtest..."
