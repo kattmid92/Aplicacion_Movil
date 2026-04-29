@@ -5,11 +5,21 @@ Punto de entrada principal de la API REST del Sistema Probabilistico de Futbol.
 
 from __future__ import annotations
 
+import base64
 import calendar
 import datetime
+import hashlib
+import hmac
+import json
+import os
+from functools import lru_cache
+from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+import yaml
+from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, Field
 
 app = FastAPI(
     title="Sistema Probabilistico de Futbol v4.0",
@@ -20,8 +30,12 @@ app = FastAPI(
 )
 
 
+def _ahora_utc() -> datetime.datetime:
+    return datetime.datetime.now(datetime.timezone.utc)
+
+
 def _hoy_lima() -> datetime.date:
-    return (datetime.datetime.utcnow() - datetime.timedelta(hours=5)).date()
+    return (_ahora_utc() - datetime.timedelta(hours=5)).date()
 
 
 def _limite_mes_actual(anio: int, mes: int) -> int:
@@ -52,15 +66,323 @@ def _mapear_riesgo(confianza: str) -> tuple[str, str]:
     return bandera, descripcion
 
 
+_bearer = HTTPBearer(auto_error=False)
+_PASSWORD_ITERATIONS = 260_000
+
+
+class RegistroInput(BaseModel):
+    email: str
+    password: str = Field(min_length=8)
+    nombre: str | None = None
+
+
+class LoginInput(BaseModel):
+    email: str
+    password: str
+
+
+class BootstrapAdminInput(BaseModel):
+    email: str | None = None
+    password: str = Field(min_length=10)
+    nombre: str | None = "Admin"
+    bootstrap_key: str | None = None
+
+
+class AdminPlanInput(BaseModel):
+    plan: str
+    meses: int = Field(default=1, ge=1, le=12)
+    estado: str = "activa"
+    proveedor: str | None = "manual"
+    proveedor_ref: str | None = None
+
+
+@lru_cache(maxsize=1)
+def _cargar_config() -> dict:
+    ruta = Path(__file__).parent / "config.yaml"
+    with open(ruta, encoding="utf-8") as f:
+        return yaml.safe_load(f) or {}
+
+
+def _producto_config() -> dict:
+    return _cargar_config().get("producto", {})
+
+
+@lru_cache(maxsize=1)
+def _fabrica_sesion():
+    from motor.base_datos import crear_todas_tablas, obtener_motor, obtener_sesion
+
+    config = _cargar_config()
+    url = os.getenv("FUTBOLIA_DATABASE_URL") or os.getenv("DATABASE_URL")
+    motor = obtener_motor(config, url=url)
+    crear_todas_tablas(motor)
+    return obtener_sesion(motor)
+
+
+def _sesion_db():
+    fabrica = _fabrica_sesion()
+    sesion = fabrica()
+    try:
+        yield sesion
+    finally:
+        sesion.close()
+
+
+def _normalizar_email(email: str) -> str:
+    email_limpio = email.strip().lower()
+    if "@" not in email_limpio or "." not in email_limpio.rsplit("@", 1)[-1]:
+        raise HTTPException(status_code=400, detail="Email invalido")
+    return email_limpio
+
+
+def _b64_url(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+
+def _b64_url_decode(valor: str) -> bytes:
+    padding = "=" * (-len(valor) % 4)
+    return base64.urlsafe_b64decode((valor + padding).encode("ascii"))
+
+
+def _hash_password(password: str) -> str:
+    salt = os.urandom(16)
+    digest = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        salt,
+        _PASSWORD_ITERATIONS,
+    )
+    return (
+        f"pbkdf2_sha256${_PASSWORD_ITERATIONS}$"
+        f"{_b64_url(salt)}${_b64_url(digest)}"
+    )
+
+
+def _verificar_password(password: str, password_hash: str) -> bool:
+    try:
+        algoritmo, iteraciones, salt_b64, digest_b64 = password_hash.split("$", 3)
+        if algoritmo != "pbkdf2_sha256":
+            return False
+        salt = _b64_url_decode(salt_b64)
+        digest_guardado = _b64_url_decode(digest_b64)
+        digest = hashlib.pbkdf2_hmac(
+            "sha256",
+            password.encode("utf-8"),
+            salt,
+            int(iteraciones),
+        )
+        return hmac.compare_digest(digest, digest_guardado)
+    except Exception:
+        return False
+
+
+def _secreto_token() -> bytes:
+    auth_cfg = _producto_config().get("auth", {})
+    env_name = auth_cfg.get("secreto_env", "FUTBOLIA_SECRET_KEY")
+    secreto = os.getenv(env_name) or "futbolia-dev-secret-change-me"
+    return secreto.encode("utf-8")
+
+
+def _crear_token(usuario) -> str:
+    auth_cfg = _producto_config().get("auth", {})
+    horas = int(auth_cfg.get("token_expira_horas", 720))
+    ahora = int(_ahora_utc().timestamp())
+    payload = {
+        "sub": str(usuario.id),
+        "rol": usuario.rol,
+        "iat": ahora,
+        "exp": ahora + horas * 3600,
+    }
+    raw = _b64_url(json.dumps(payload, separators=(",", ":")).encode("utf-8"))
+    firma = hmac.new(_secreto_token(), raw.encode("ascii"), hashlib.sha256).digest()
+    return f"{raw}.{_b64_url(firma)}"
+
+
+def _decodificar_token(token: str) -> dict:
+    try:
+        raw, firma_b64 = token.split(".", 1)
+        firma = _b64_url_decode(firma_b64)
+        firma_esperada = hmac.new(
+            _secreto_token(),
+            raw.encode("ascii"),
+            hashlib.sha256,
+        ).digest()
+        if not hmac.compare_digest(firma, firma_esperada):
+            raise ValueError("firma invalida")
+        payload = json.loads(_b64_url_decode(raw))
+        if int(payload.get("exp", 0)) < int(_ahora_utc().timestamp()):
+            raise ValueError("token expirado")
+        return payload
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token invalido o expirado",
+        )
+
+
+def _timestamp_utc(valor: datetime.datetime) -> float:
+    if valor.tzinfo is None:
+        valor = valor.replace(tzinfo=datetime.timezone.utc)
+    return valor.timestamp()
+
+
+def _suscripcion_pro_activa(usuario):
+    ahora = _ahora_utc().timestamp()
+    activas = []
+    for suscripcion in getattr(usuario, "suscripciones", []):
+        if suscripcion.plan != "pro" or suscripcion.estado != "activa":
+            continue
+        if suscripcion.fecha_fin is None or _timestamp_utc(suscripcion.fecha_fin) >= ahora:
+            activas.append(suscripcion)
+    if not activas:
+        return None
+    return sorted(
+        activas,
+        key=lambda s: _timestamp_utc(s.fecha_fin) if s.fecha_fin else float("inf"),
+        reverse=True,
+    )[0]
+
+
+def _plan_usuario(usuario) -> str:
+    if usuario is None:
+        return "freemium"
+    if usuario.rol == "admin":
+        return "admin"
+    if usuario.rol == "pro" and _suscripcion_pro_activa(usuario):
+        return "pro"
+    return "freemium"
+
+
+def _limites_plan(plan: str) -> dict:
+    planes = _producto_config().get("planes", {})
+    return planes.get(plan) or planes.get("freemium") or {
+        "dias_futuro": 7,
+        "limite_partidos": 40,
+        "historico_dias": 30,
+        "mercados": ["1X2", "over25", "btts"],
+    }
+
+
+def _acceso_plan(plan: str) -> dict:
+    limites = _limites_plan(plan)
+    return {
+        "plan": plan,
+        "dias_futuro": int(limites.get("dias_futuro", 7)),
+        "limite_partidos": int(limites.get("limite_partidos", 40)),
+        "historico_dias": int(limites.get("historico_dias", 30)),
+        "mercados": list(limites.get("mercados", [])),
+    }
+
+
+def _recortar_partido(partido: dict, plan: str) -> dict:
+    if plan in {"pro", "admin"}:
+        return partido
+    campos = [
+        "fixture_id",
+        "id",
+        "liga",
+        "local",
+        "visitante",
+        "fecha",
+        "hora",
+        "estado",
+        "minuto",
+        "pl",
+        "pe",
+        "pv",
+        "over25",
+        "btts",
+        "confianza",
+    ]
+    return {campo: partido.get(campo) for campo in campos if campo in partido}
+
+
+def _recortar_partidos(partidos: list[dict], plan: str) -> list[dict]:
+    limite = int(_limites_plan(plan).get("limite_partidos", 40))
+    return [_recortar_partido(partido, plan) for partido in partidos[:limite]]
+
+
+def _validar_rango_futuro(fecha: datetime.date, plan: str) -> None:
+    max_dias = int(_limites_plan(plan).get("dias_futuro", 7))
+    limite = _hoy_lima() + datetime.timedelta(days=max_dias - 1)
+    if fecha > limite:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Tu plan {plan} permite ver hasta {max_dias} dias hacia adelante",
+        )
+
+
+def _serializar_usuario(usuario) -> dict:
+    plan = _plan_usuario(usuario)
+    suscripcion = _suscripcion_pro_activa(usuario)
+    return {
+        "id": usuario.id,
+        "email": usuario.email,
+        "nombre": usuario.nombre,
+        "rol": usuario.rol,
+        "plan_activo": plan,
+        "activo": usuario.activo,
+        "suscripcion_pro_hasta": (
+            suscripcion.fecha_fin.isoformat() if suscripcion and suscripcion.fecha_fin else None
+        ),
+        "creado_en": usuario.creado_en.isoformat() if usuario.creado_en else None,
+        "ultimo_login_en": (
+            usuario.ultimo_login_en.isoformat() if usuario.ultimo_login_en else None
+        ),
+    }
+
+
+async def usuario_actual(
+    credenciales: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    sesion=Depends(_sesion_db),
+):
+    if credenciales is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Autenticacion requerida",
+        )
+    from motor.base_datos import Usuario
+
+    payload = _decodificar_token(credenciales.credentials)
+    usuario = sesion.get(Usuario, int(payload["sub"]))
+    if usuario is None or not usuario.activo:
+        raise HTTPException(status_code=401, detail="Usuario inactivo o inexistente")
+    return usuario
+
+
+async def usuario_opcional(
+    credenciales: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    sesion=Depends(_sesion_db),
+):
+    if credenciales is None:
+        return None
+    from motor.base_datos import Usuario
+
+    payload = _decodificar_token(credenciales.credentials)
+    usuario = sesion.get(Usuario, int(payload["sub"]))
+    if usuario is None or not usuario.activo:
+        raise HTTPException(status_code=401, detail="Usuario inactivo o inexistente")
+    return usuario
+
+
+def _requiere_admin(usuario) -> None:
+    if usuario.rol != "admin":
+        raise HTTPException(status_code=403, detail="Permiso admin requerido")
+
+
 @app.get("/", response_class=JSONResponse)
 async def raiz():
     return {
         "sistema": "Sistema Probabilistico de Futbol v4.0",
         "estado": "activo",
         "version": "4.0.0",
-        "timestamp": datetime.datetime.utcnow().isoformat(),
+        "timestamp": _ahora_utc().isoformat(),
         "endpoints": [
             "/salud",
+            "/planes",
+            "/auth/registro",
+            "/auth/login",
+            "/auth/bootstrap-admin",
+            "/me",
             "/partidos/hoy",
             "/partidos/fecha/{fecha}",
             "/partidos/proximos",
@@ -69,6 +391,8 @@ async def raiz():
             "/partidos/mes/{anio}/{mes}",
             "/partidos/semana/{anio}/{semana_iso}",
             "/prediccion/{partido_id}",
+            "/admin/usuarios",
+            "/admin/usuarios/{usuario_id}/plan",
         ],
     }
 
@@ -81,56 +405,244 @@ async def health_check():
             "api": "ok",
             "base_datos": "pendiente",
             "modelos": "pendiente",
+            "producto": "ok",
         },
-        "timestamp": datetime.datetime.utcnow().isoformat(),
+        "timestamp": _ahora_utc().isoformat(),
     }
 
 
+@app.get("/planes", response_class=JSONResponse)
+async def planes_producto():
+    return {
+        "modelo_comercial": "freemium + pro mensual + admin",
+        "planes": {
+            plan: _acceso_plan(plan)
+            for plan in ("freemium", "pro", "admin")
+        },
+        "nota": "FutbolIA entrega probabilidades educativas; no garantiza resultados.",
+    }
+
+
+@app.post("/auth/registro", response_class=JSONResponse)
+async def registrar_usuario(payload: RegistroInput, sesion=Depends(_sesion_db)):
+    from motor.base_datos import Suscripcion, Usuario
+
+    email = _normalizar_email(payload.email)
+    existente = sesion.query(Usuario).filter(Usuario.email == email).first()
+    if existente:
+        raise HTTPException(status_code=409, detail="Email ya registrado")
+
+    usuario = Usuario(
+        email=email,
+        nombre=payload.nombre,
+        password_hash=_hash_password(payload.password),
+        rol="freemium",
+        activo=True,
+    )
+    sesion.add(usuario)
+    sesion.flush()
+    sesion.add(Suscripcion(usuario_id=usuario.id, plan="freemium", estado="activa"))
+    sesion.commit()
+    sesion.refresh(usuario)
+    return {
+        "usuario": _serializar_usuario(usuario),
+        "access_token": _crear_token(usuario),
+        "token_type": "bearer",
+    }
+
+
+@app.post("/auth/login", response_class=JSONResponse)
+async def login_usuario(payload: LoginInput, sesion=Depends(_sesion_db)):
+    from motor.base_datos import Usuario
+
+    email = _normalizar_email(payload.email)
+    usuario = sesion.query(Usuario).filter(Usuario.email == email).first()
+    if usuario is None or not _verificar_password(payload.password, usuario.password_hash):
+        raise HTTPException(status_code=401, detail="Credenciales invalidas")
+    if not usuario.activo:
+        raise HTTPException(status_code=403, detail="Usuario inactivo")
+
+    usuario.ultimo_login_en = _ahora_utc()
+    sesion.commit()
+    sesion.refresh(usuario)
+    return {
+        "usuario": _serializar_usuario(usuario),
+        "access_token": _crear_token(usuario),
+        "token_type": "bearer",
+    }
+
+
+@app.post("/auth/bootstrap-admin", response_class=JSONResponse)
+async def bootstrap_admin(payload: BootstrapAdminInput, sesion=Depends(_sesion_db)):
+    from motor.base_datos import Suscripcion, Usuario
+
+    if sesion.query(Usuario).filter(Usuario.rol == "admin").first():
+        raise HTTPException(status_code=409, detail="Ya existe un admin")
+
+    auth_cfg = _producto_config().get("auth", {})
+    key_env = auth_cfg.get("bootstrap_key_env", "FUTBOLIA_BOOTSTRAP_KEY")
+    key_requerida = os.getenv(key_env)
+    if key_requerida and not hmac.compare_digest(payload.bootstrap_key or "", key_requerida):
+        raise HTTPException(status_code=403, detail="Bootstrap key invalida")
+
+    email = _normalizar_email(payload.email or auth_cfg.get("admin_email", "admin@futbolia.local"))
+    usuario = Usuario(
+        email=email,
+        nombre=payload.nombre,
+        password_hash=_hash_password(payload.password),
+        rol="admin",
+        activo=True,
+    )
+    sesion.add(usuario)
+    sesion.flush()
+    sesion.add(Suscripcion(usuario_id=usuario.id, plan="pro", estado="activa"))
+    sesion.commit()
+    sesion.refresh(usuario)
+    return {
+        "usuario": _serializar_usuario(usuario),
+        "access_token": _crear_token(usuario),
+        "token_type": "bearer",
+    }
+
+
+@app.get("/me", response_class=JSONResponse)
+async def obtener_mi_usuario(usuario=Depends(usuario_actual)):
+    return {"usuario": _serializar_usuario(usuario), "acceso": _acceso_plan(_plan_usuario(usuario))}
+
+
+@app.get("/admin/usuarios", response_class=JSONResponse)
+async def listar_usuarios_admin(
+    usuario=Depends(usuario_actual),
+    sesion=Depends(_sesion_db),
+):
+    from motor.base_datos import Usuario
+
+    _requiere_admin(usuario)
+    usuarios = sesion.query(Usuario).order_by(Usuario.creado_en.desc()).limit(500).all()
+    return {
+        "total": len(usuarios),
+        "usuarios": [_serializar_usuario(item) for item in usuarios],
+    }
+
+
+@app.patch("/admin/usuarios/{usuario_id}/plan", response_class=JSONResponse)
+async def actualizar_plan_usuario(
+    usuario_id: int,
+    payload: AdminPlanInput,
+    usuario=Depends(usuario_actual),
+    sesion=Depends(_sesion_db),
+):
+    from motor.base_datos import Suscripcion, Usuario
+
+    _requiere_admin(usuario)
+    if payload.plan not in {"freemium", "pro"}:
+        raise HTTPException(status_code=400, detail="plan debe ser freemium o pro")
+    if payload.estado not in {"activa", "pendiente", "cancelada", "vencida"}:
+        raise HTTPException(status_code=400, detail="estado de suscripcion invalido")
+
+    objetivo = sesion.get(Usuario, usuario_id)
+    if objetivo is None:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    if objetivo.rol == "admin":
+        raise HTTPException(status_code=400, detail="No se cambia el plan del admin aqui")
+
+    ahora = _ahora_utc()
+    objetivo.rol = payload.plan
+    fecha_fin = None
+    if payload.plan == "pro" and payload.estado == "activa":
+        fecha_fin = ahora + datetime.timedelta(days=30 * payload.meses)
+    sesion.add(
+        Suscripcion(
+            usuario_id=objetivo.id,
+            plan=payload.plan,
+            estado=payload.estado,
+            proveedor=payload.proveedor,
+            proveedor_ref=payload.proveedor_ref,
+            fecha_inicio=ahora,
+            fecha_fin=fecha_fin,
+        )
+    )
+    sesion.commit()
+    sesion.refresh(objetivo)
+    return {"usuario": _serializar_usuario(objetivo), "acceso": _acceso_plan(_plan_usuario(objetivo))}
+
+
 @app.get("/partidos/hoy", response_class=JSONResponse)
-async def partidos_hoy():
+async def partidos_hoy(usuario=Depends(usuario_opcional)):
     try:
         from motor.fixtures_restantes import cargar_fixtures_restantes
 
         hoy = _hoy_lima().isoformat()
+        plan = _plan_usuario(usuario)
         partidos = cargar_fixtures_restantes(desde=hoy, hasta=hoy)
-        return {"fecha": hoy, "total": len(partidos), "partidos": partidos}
+        partidos_visibles = _recortar_partidos(partidos, plan)
+        return {
+            "fecha": hoy,
+            "total": len(partidos_visibles),
+            "total_disponible": len(partidos),
+            "acceso": _acceso_plan(plan),
+            "partidos": partidos_visibles,
+        }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error al obtener partidos: {e}")
 
 
 @app.get("/partidos/fecha/{fecha}", response_class=JSONResponse)
-async def partidos_por_fecha(fecha: str):
+async def partidos_por_fecha(fecha: str, usuario=Depends(usuario_opcional)):
     try:
-        datetime.date.fromisoformat(fecha)
+        fecha_dt = datetime.date.fromisoformat(fecha)
     except ValueError:
         raise HTTPException(status_code=400, detail="Formato de fecha invalido. Usar YYYY-MM-DD")
 
     try:
         from motor.fixtures_restantes import cargar_fixtures_restantes
 
+        plan = _plan_usuario(usuario)
+        _validar_rango_futuro(fecha_dt, plan)
         partidos = cargar_fixtures_restantes(desde=fecha, hasta=fecha)
-        return {"fecha": fecha, "total": len(partidos), "partidos": partidos}
+        partidos_visibles = _recortar_partidos(partidos, plan)
+        return {
+            "fecha": fecha,
+            "total": len(partidos_visibles),
+            "total_disponible": len(partidos),
+            "acceso": _acceso_plan(plan),
+            "partidos": partidos_visibles,
+        }
     except Exception as e:
+        if isinstance(e, HTTPException):
+            raise
         raise HTTPException(status_code=500, detail=f"Error al obtener partidos: {e}")
 
 
 @app.get("/partidos/proximos", response_class=JSONResponse)
-async def partidos_proximos(dias: int = 8):
-    if dias < 1 or dias > 60:
-        raise HTTPException(status_code=400, detail="dias debe estar entre 1 y 60")
+async def partidos_proximos(dias: int = 7, usuario=Depends(usuario_opcional)):
+    plan = _plan_usuario(usuario)
+    max_dias = int(_limites_plan(plan).get("dias_futuro", 7))
+    if dias < 1:
+        raise HTTPException(status_code=400, detail="dias debe ser mayor o igual a 1")
+    if dias > max_dias:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Tu plan {plan} permite ver hasta {max_dias} dias hacia adelante",
+        )
     try:
         from motor.fixtures_restantes import cargar_fixtures_restantes
 
         hoy = _hoy_lima()
         hasta = (hoy + datetime.timedelta(days=dias - 1)).isoformat()
         partidos = cargar_fixtures_restantes(desde=hoy.isoformat(), hasta=hasta)
+        partidos_visibles = _recortar_partidos(partidos, plan)
         return {
-            "generado_en": datetime.datetime.utcnow().isoformat(),
+            "generado_en": _ahora_utc().isoformat(),
             "dias": dias,
-            "total": len(partidos),
-            "partidos": partidos,
+            "total": len(partidos_visibles),
+            "total_disponible": len(partidos),
+            "acceso": _acceso_plan(plan),
+            "partidos": partidos_visibles,
         }
     except Exception as e:
+        if isinstance(e, HTTPException):
+            raise
         raise HTTPException(status_code=500, detail=f"Error obteniendo proximos partidos: {e}")
 
 
@@ -140,7 +652,10 @@ async def partidos_restantes(
     desde: str | None = None,
     hasta: str | None = None,
     limite: int = 5000,
+    usuario=Depends(usuario_opcional),
 ):
+    plan = _plan_usuario(usuario)
+    acceso = _acceso_plan(plan)
     for nombre, valor in {"desde": desde, "hasta": hasta}.items():
         if valor:
             try:
@@ -150,8 +665,13 @@ async def partidos_restantes(
                     status_code=400,
                     detail=f"{nombre} invalido. Usar YYYY-MM-DD",
                 )
-    if limite < 1 or limite > 5000:
-        raise HTTPException(status_code=400, detail="limite debe estar entre 1 y 5000")
+    if limite < 1:
+        raise HTTPException(status_code=400, detail="limite debe ser mayor o igual a 1")
+    if limite > acceso["limite_partidos"]:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Tu plan {plan} permite hasta {acceso['limite_partidos']} partidos por consulta",
+        )
 
     try:
         from motor.fixtures_restantes import (
@@ -159,32 +679,43 @@ async def partidos_restantes(
             metadata_fixtures_restantes,
         )
 
+        hoy = _hoy_lima()
+        desde_real = desde or hoy.isoformat()
+        hasta_default = hoy + datetime.timedelta(days=acceso["dias_futuro"] - 1)
+        hasta_real = hasta or hasta_default.isoformat()
+        _validar_rango_futuro(datetime.date.fromisoformat(hasta_real), plan)
         partidos = cargar_fixtures_restantes(
             liga=liga,
-            desde=desde,
-            hasta=hasta,
+            desde=desde_real,
+            hasta=hasta_real,
             limite=limite,
         )
+        partidos_visibles = _recortar_partidos(partidos, plan)
         return {
             "metadata": metadata_fixtures_restantes(),
             "filtros": {
                 "liga": liga,
-                "desde": desde,
-                "hasta": hasta,
+                "desde": desde_real,
+                "hasta": hasta_real,
                 "limite": limite,
             },
-            "total": len(partidos),
-            "partidos": partidos,
+            "total": len(partidos_visibles),
+            "total_disponible": len(partidos),
+            "acceso": acceso,
+            "partidos": partidos_visibles,
         }
     except Exception as e:
+        if isinstance(e, HTTPException):
+            raise
         raise HTTPException(status_code=500, detail=f"Error obteniendo partidos restantes: {e}")
 
 
 @app.get("/prediccion/{partido_id}", response_class=JSONResponse)
-async def obtener_prediccion(partido_id: str):
+async def obtener_prediccion(partido_id: str, usuario=Depends(usuario_opcional)):
     try:
         from motor.fixtures_restantes import cargar_fixtures_restantes
 
+        plan = _plan_usuario(usuario)
         todos = cargar_fixtures_restantes()
         partido = next(
             (p for p in todos if str(p.get("fixture_id", "") or p.get("id", "")) == partido_id),
@@ -196,11 +727,12 @@ async def obtener_prediccion(partido_id: str):
         bandera, descripcion = _mapear_riesgo(str(partido.get("confianza", "media")))
         over25 = float(partido.get("over25") or 0.5)
 
-        return {
+        respuesta = {
             "partido_id": partido_id,
             "modelo": str(partido.get("origen_prob", "scraper")),
             "estado_modelo": "operativo" if partido.get("pl") is not None else "sin_modelo",
-            "timestamp": datetime.datetime.utcnow().isoformat(),
+            "timestamp": _ahora_utc().isoformat(),
+            "acceso": _acceso_plan(plan),
             "partido": {
                 "liga": partido.get("liga"),
                 "local": partido.get("local"),
@@ -236,6 +768,16 @@ async def obtener_prediccion(partido_id: str):
             "cuotas_reales": bool(partido.get("cuotas_reales", False)),
             "nota": "Datos obtenidos via scraper (ESPN + Football-Data).",
         }
+        if plan == "freemium":
+            respuesta["mercados"]["1X2"].pop("cuota_1", None)
+            respuesta["mercados"]["1X2"].pop("cuota_x", None)
+            respuesta["mercados"]["1X2"].pop("cuota_2", None)
+            respuesta["modelo_detalle"] = {
+                "confianza": str(partido.get("confianza", "baja")),
+                "lectura": "Resumen disponible en plan freemium. El detalle tecnico es Pro.",
+            }
+            respuesta["cuotas_reales"] = False
+        return respuesta
     except HTTPException:
         raise
     except Exception as e:
@@ -243,16 +785,20 @@ async def obtener_prediccion(partido_id: str):
 
 
 @app.get("/partidos/envivo", response_class=JSONResponse)
-async def partidos_en_vivo():
+async def partidos_en_vivo(usuario=Depends(usuario_opcional)):
     try:
         from motor.fixtures_restantes import cargar_fixtures_restantes
 
+        plan = _plan_usuario(usuario)
         todos = cargar_fixtures_restantes()
         partidos = [p for p in todos if str(p.get("estado", "")).lower() == "vivo"]
+        partidos_visibles = _recortar_partidos(partidos, plan)
         return {
-            "timestamp": datetime.datetime.utcnow().isoformat(),
-            "total": len(partidos),
-            "partidos": partidos,
+            "timestamp": _ahora_utc().isoformat(),
+            "total": len(partidos_visibles),
+            "total_disponible": len(partidos),
+            "acceso": _acceso_plan(plan),
+            "partidos": partidos_visibles,
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {e}")

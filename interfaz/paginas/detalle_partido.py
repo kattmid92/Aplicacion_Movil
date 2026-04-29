@@ -4,10 +4,10 @@ Pagina de detalle de partido conectada a la API FastAPI.
 
 from __future__ import annotations
 
-import math
 from math import exp, factorial
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -68,6 +68,161 @@ def _matriz_poisson(lambda_local: float, lambda_visitante: float, max_goles: int
 
     suma = matriz.sum()
     return matriz / suma if suma > 0 else matriz
+
+
+def _safe_float(valor, default: float = 0.0) -> float:
+    try:
+        if valor in (None, "", "N/A"):
+            return default
+        return float(valor)
+    except (TypeError, ValueError):
+        return default
+
+
+def _prob_mercado_1x2(uno_x_dos: dict) -> list[float] | None:
+    cuotas = [
+        _safe_float(uno_x_dos.get("cuota_1")),
+        _safe_float(uno_x_dos.get("cuota_x")),
+        _safe_float(uno_x_dos.get("cuota_2")),
+    ]
+    if any(c <= 1.0 for c in cuotas):
+        return None
+    raw = [1.0 / c for c in cuotas]
+    total = sum(raw)
+    return [v / total for v in raw] if total > 0 else None
+
+
+def _mostrar_modelo_vs_mercado(detalle: dict, local: str, visitante: str) -> None:
+    uno_x_dos = detalle.get("mercados", {}).get("1X2", {})
+    probs_modelo = [
+        _safe_float(uno_x_dos.get("p_local")),
+        _safe_float(uno_x_dos.get("p_empate")),
+        _safe_float(uno_x_dos.get("p_visitante")),
+    ]
+    probs_mercado = _prob_mercado_1x2(uno_x_dos)
+    if probs_mercado is None:
+        st.info("Sin cuotas de mercado suficientes para comparar.")
+        return
+
+    df = pd.DataFrame({
+        "mercado": [f"1 {local}", "X Empate", f"2 {visitante}"],
+        "prob_modelo": [f"{p * 100:.1f}%" for p in probs_modelo],
+        "prob_mercado": [f"{p * 100:.1f}%" for p in probs_mercado],
+        "diferencia_pp": [round((m - q) * 100, 1) for m, q in zip(probs_modelo, probs_mercado)],
+    })
+    st.dataframe(df, use_container_width=True, hide_index=True)
+
+
+def _top_scores_df(detalle: dict) -> pd.DataFrame:
+    top_scores = detalle.get("top_scores") or detalle.get("modelo_detalle", {}).get("top_scores") or []
+    filas = []
+    for item in top_scores[:5]:
+        gl = item.get("local")
+        gv = item.get("visitante")
+        prob = _safe_float(item.get("prob"))
+        filas.append({"marcador": f"{gl}-{gv}", "probabilidad_%": round(prob * 100, 2)})
+
+    if not filas:
+        modelo = detalle.get("modelo_detalle", {})
+        matriz = _matriz_poisson(
+            _safe_float(modelo.get("lambda_local"), 1.2),
+            _safe_float(modelo.get("lambda_visitante"), 1.0),
+        )
+        scores = []
+        for gl in range(matriz.shape[0]):
+            for gv in range(matriz.shape[1]):
+                scores.append((gl, gv, float(matriz[gl, gv])))
+        scores.sort(key=lambda item: item[2], reverse=True)
+        filas = [
+            {"marcador": f"{gl}-{gv}", "probabilidad_%": round(prob * 100, 2)}
+            for gl, gv, prob in scores[:5]
+        ]
+
+    return pd.DataFrame(filas)
+
+
+def _mostrar_top_scores(detalle: dict) -> None:
+    df = _top_scores_df(detalle)
+    if df.empty:
+        st.info("No hay marcadores probables disponibles.")
+        return
+    st.bar_chart(df.set_index("marcador")["probabilidad_%"])
+    st.dataframe(df, use_container_width=True, hide_index=True)
+
+
+def _xgb_features_df(detalle: dict, local: str, visitante: str) -> pd.DataFrame:
+    try:
+        from motor.xgb_standalone import _FEATURE_NAMES, _build_features_partido
+
+        uno_x_dos = detalle.get("mercados", {}).get("1X2", {})
+        liga = detalle.get("partido", {}).get("liga")
+        vector = _build_features_partido(
+            local,
+            visitante,
+            liga=liga,
+            avg_h=_safe_float(uno_x_dos.get("cuota_1")) or None,
+            avg_d=_safe_float(uno_x_dos.get("cuota_x")) or None,
+            avg_v=_safe_float(uno_x_dos.get("cuota_2")) or None,
+        )
+        if not vector:
+            return pd.DataFrame()
+        return pd.DataFrame({
+            "feature": list(_FEATURE_NAMES[:len(vector)]),
+            "valor": [round(float(v), 6) for v in vector],
+        })
+    except Exception:
+        return pd.DataFrame()
+
+
+def _mostrar_features_xgb(detalle: dict, local: str, visitante: str) -> None:
+    with st.expander("30 features XGBoost", expanded=False):
+        df = _xgb_features_df(detalle, local, visitante)
+        if df.empty:
+            st.info("No se pudo construir el vector XGBoost para este partido.")
+            return
+        st.dataframe(df, use_container_width=True, hide_index=True)
+
+
+def _value_picks_desde_detalle(detalle: dict) -> list[dict]:
+    existentes = detalle.get("value_picks") or detalle.get("mercados", {}).get("value_picks") or []
+    if existentes:
+        return existentes
+    try:
+        from motor.value_betting import analizar_partido
+
+        mercados = detalle.get("mercados", {})
+        uno_x_dos = mercados.get("1X2", {})
+        over_under = mercados.get("over_under", {})
+        return analizar_partido(
+            _safe_float(uno_x_dos.get("p_local")),
+            _safe_float(uno_x_dos.get("p_empate")),
+            _safe_float(uno_x_dos.get("p_visitante")),
+            _safe_float(over_under.get("over_25")),
+            _safe_float(mercados.get("btts")),
+            cuota_l=_safe_float(uno_x_dos.get("cuota_1")) or None,
+            cuota_e=_safe_float(uno_x_dos.get("cuota_x")) or None,
+            cuota_v=_safe_float(uno_x_dos.get("cuota_2")) or None,
+            cuota_over25=_safe_float(mercados.get("cuota_over25")) or None,
+            cuota_under25=_safe_float(mercados.get("cuota_under25")) or None,
+        )
+    except Exception:
+        return []
+
+
+def _mostrar_value_highlight(detalle: dict) -> None:
+    picks = _value_picks_desde_detalle(detalle)
+    if not picks:
+        return
+    filas = []
+    for pick in picks:
+        filas.append({
+            "mercado": pick.get("mercado"),
+            "prob_modelo": f"{_safe_float(pick.get('prob')) * 100:.1f}%",
+            "cuota": f"{_safe_float(pick.get('cuota')):.2f}",
+            "EV": pick.get("ev_pct") or f"{_safe_float(pick.get('ev')) * 100:.1f}%",
+        })
+    st.success(f"{len(filas)} value bet detectado(s) con EV positivo.")
+    st.dataframe(pd.DataFrame(filas), use_container_width=True, hide_index=True)
 
 
 def _detalle_demo(partido: dict) -> dict:
@@ -276,9 +431,9 @@ def _mostrar_ev(detalle: dict, local: str, visitante: str) -> None:
     uno_x_dos = detalle.get("mercados", {}).get("1X2", {})
 
     items = [
-        (local, float(uno_x_dos.get("cuota_1", 0.0)), float(uno_x_dos.get("ev_local", 0.0))),
-        ("Empate", float(uno_x_dos.get("cuota_x", 0.0)), float(uno_x_dos.get("ev_empate", 0.0))),
-        (visitante, float(uno_x_dos.get("cuota_2", 0.0)), float(uno_x_dos.get("ev_visitante", 0.0))),
+        (local, _safe_float(uno_x_dos.get("cuota_1")), _safe_float(uno_x_dos.get("ev_local"))),
+        ("Empate", _safe_float(uno_x_dos.get("cuota_x")), _safe_float(uno_x_dos.get("ev_empate"))),
+        (visitante, _safe_float(uno_x_dos.get("cuota_2")), _safe_float(uno_x_dos.get("ev_visitante"))),
     ]
 
     cols = st.columns(3)
@@ -296,6 +451,7 @@ def _mostrar_ev(detalle: dict, local: str, visitante: str) -> None:
 
     if not bool(detalle.get("cuotas_reales", False)):
         st.caption("Cuotas sintéticas derivadas del modelo. No provienen de mercado real.")
+    _mostrar_value_highlight(detalle)
 
 
 def _mostrar_diagnostico(detalle: dict) -> None:
@@ -367,6 +523,10 @@ def mostrar_detalle_partido(partido_id: str | None = None) -> None:
         st.plotly_chart(_grafico_heatmap(detalle, local, visitante), use_container_width=True)
 
     st.markdown("---")
+    st.markdown("#### Top 5 marcadores probables")
+    _mostrar_top_scores(detalle)
+
+    st.markdown("---")
     col_riesgo, col_diag = st.columns(2)
     with col_riesgo:
         st.markdown("#### Riesgo")
@@ -374,6 +534,13 @@ def mostrar_detalle_partido(partido_id: str | None = None) -> None:
     with col_diag:
         st.markdown("#### Diagnóstico")
         _mostrar_diagnostico(detalle)
+
+    st.markdown("---")
+    st.markdown("#### Modelo vs mercado")
+    _mostrar_modelo_vs_mercado(detalle, local, visitante)
+
+    st.markdown("---")
+    _mostrar_features_xgb(detalle, local, visitante)
 
     st.markdown("---")
     st.markdown("#### Mercados secundarios")

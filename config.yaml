@@ -121,6 +121,30 @@ alertas:
   telegram_bot_token: ''
   telegram_chat_id: ''
 
+producto:
+  auth:
+    token_expira_horas: 720
+    secreto_env: 'FUTBOLIA_SECRET_KEY'
+    bootstrap_key_env: 'FUTBOLIA_BOOTSTRAP_KEY'
+    admin_email: 'admin@futbolia.local'
+    admin_password_env: 'FUTBOLIA_ADMIN_PASSWORD'
+  planes:
+    freemium:
+      dias_futuro: 7
+      limite_partidos: 40
+      historico_dias: 30
+      mercados: ['1X2', 'over25', 'btts']
+    pro:
+      dias_futuro: 30
+      limite_partidos: 500
+      historico_dias: 365
+      mercados: ['1X2', 'over25', 'btts', 'cuotas', 'ev', 'calibracion']
+    admin:
+      dias_futuro: 100
+      limite_partidos: 5000
+      historico_dias: 9999
+      mercados: ['1X2', 'over25', 'btts', 'cuotas', 'ev', 'calibracion', 'logs']
+
 backtest:
   bootstrap_n: 2000
   nivel_confianza: 0.95

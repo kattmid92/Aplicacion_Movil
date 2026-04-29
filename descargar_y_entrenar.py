@@ -187,6 +187,43 @@ def fase_tabla_espn():
         print("  Continua sin datos de posición en tabla")
 
 
+def fase_lesiones_espn():
+    separador("FASE 1E - DESCARGANDO LESIONES ESPN")
+    try:
+        from scrapers.lesiones_espn import descargar_todas
+
+        def cb(msg):
+            print(f"  {msg}")
+
+        res = descargar_todas(progress_cb=cb)
+        print(
+            f"  Lesiones ESPN: ligas={res.get('ligas', 0)} "
+            f"equipos={res.get('equipos', 0)} lesiones={res.get('lesiones', 0)} "
+            f"errores={res.get('errores', 0)}"
+        )
+    except Exception as e:
+        print(f"  Aviso lesiones ESPN: {e}")
+        print("  Continua sin datos de lesiones")
+
+
+def fase_xg_estimativo():
+    separador("FASE 1F - ENTRENANDO xG ESTIMATIVO")
+    try:
+        from motor.xg_estimativo import entrenar
+        res = entrenar(min_muestras=500)
+        if "error" in res:
+            print(f"  Aviso xG estimativo: {res['error']}")
+            print("  Continua con proxy CSV")
+        else:
+            print(
+                f"  xG estimativo entrenado: n={res.get('n', 0):,} "
+                f"R2={res.get('r2', 0):.3f} MAE={res.get('mae', 0):.3f}"
+            )
+    except Exception as e:
+        print(f"  Aviso xG estimativo: {e}")
+        print("  Continua con proxy CSV")
+
+
 # ══════════════════════════════════════════════
 # FASE 2 — CARGA Y UNIFICACIÓN
 # ══════════════════════════════════════════════
@@ -280,7 +317,10 @@ def fase_entrenar_dixon_coles(df):
 
     def tau_vec(gh, ga, lam, mu, rho):
         t = np.ones(len(gh))
-        m00 = (gh==0)&(ga==0); m01=(gh==0)&(ga==1); m10=(gh==1)&(ga==0); m11=(gh==1)&(ga==1)
+        m00 = (gh == 0) & (ga == 0)
+        m01 = (gh == 0) & (ga == 1)
+        m10 = (gh == 1) & (ga == 0)
+        m11 = (gh == 1) & (ga == 1)
         t[m00] = 1 - lam[m00]*mu[m00]*rho
         t[m01] = 1 + lam[m01]*rho
         t[m10] = 1 + mu[m10]*rho
@@ -360,9 +400,9 @@ def fase_entrenar_poisson(df):
     with open("datos/parametros_poisson.json", "w", encoding="utf-8") as f:
         json.dump(resultado, f, ensure_ascii=False, indent=2)
 
-    print(f"\n  ✅ Poisson Bivariado entrenado")
+    print("\n  ✅ Poisson Bivariado entrenado")
     print(f"  📈 Ventaja local: +{vent:.3f} goles/partido")
-    print(f"  💾 Guardado: datos/parametros_poisson.json")
+    print("  💾 Guardado: datos/parametros_poisson.json")
     return resultado
 
 
@@ -420,7 +460,7 @@ def fase_calibrar():
 # FASE 6 — XGBOOST STANDALONE
 # ══════════════════════════════════════════════
 def fase_xgboost():
-    separador("FASE 6 — ENTRENANDO XGBOOST STANDALONE (12 features)")
+    separador("FASE 6 — ENTRENANDO XGBOOST STANDALONE (30 features)")
     try:
         from motor.xgb_standalone import entrenar, invalidar_cache
         invalidar_cache()
@@ -430,6 +470,14 @@ def fase_xgboost():
             print(f"  {msg}")
 
         res = entrenar(min_partidos=1000, progress_cb=cb)
+        if "ventanas" in res:
+            for i, ventana in enumerate(res.get("ventanas", []), start=1):
+                print(
+                    f"  Ventana {i}: {ventana.get('inicio')} -> {ventana.get('fin')} "
+                    f"acc={ventana.get('accuracy', 0):.1%} n={ventana.get('n_test', 0):,}"
+                )
+            acc_wf = res.get("accuracy_walk_forward", res.get("accuracy", 0))
+            print(f"  FASE 6 completada - accuracy walk-forward: {acc_wf:.1%}")
         if "error" in res:
             print(f"  ⚠️  {res['error']}")
         else:
@@ -458,7 +506,7 @@ def fase_calibrador_liga():
         if "error" in res:
             print(f"  ⚠️  {res['error']}")
         else:
-            print(f"  ✅ Calibración completada:")
+            print("  ✅ Calibración completada:")
             for grupo, info in res.get("detalle", {}).items():
                 t = info.get("T", 1.0)
                 n = info.get("n", 0)
@@ -487,12 +535,12 @@ def fase_validacion_temporal():
             print(f"  ⚠️  {res['error']}")
         else:
             g = res.get("global", {})
-            print(f"\n  ✅ Validación completada:")
+            print("\n  ✅ Validación completada:")
             print(f"     Accuracy 1X2 : {g.get('accuracy_1x2', 0):.1%}")
             print(f"     Brier Score  : {g.get('brier_score', 0):.4f}")
             print(f"     Log-loss     : {g.get('log_loss', 0):.4f}")
             print(f"     Partidos     : {g.get('n_partidos', 0):,}")
-            print(f"  💾 Guardado: datos/validacion_temporal.json")
+            print("  💾 Guardado: datos/validacion_temporal.json")
     except Exception as e:
         print(f"  Aviso validación temporal: {e}")
         print("  Continua sin validación temporal")
@@ -539,13 +587,13 @@ def fase_optimizador_ensemble():
         if "error" in res:
             print(f"  ⚠️  {res['error']}")
         else:
-            print(f"\n  ✅ Pesos óptimos encontrados:")
+            print("\n  ✅ Pesos óptimos encontrados:")
             print(f"     w_poi     = {res.get('w_poi',    '?')} (Poisson en ensemble DC+Poi)")
             print(f"     w_xgb     = {res.get('w_xgb',    '?')} (XGBoost blend final)")
             print(f"     w_xg_csv  = {res.get('w_xg_csv', '?')} (xG CSV proxy en lambdas)")
             print(f"     w_xg_und  = {res.get('w_xg_und', '?')} (xG Understat en lambdas)")
             print(f"     Log-loss  : {res.get('log_loss', '?')}")
-            print(f"  💾 Guardado: datos/pesos_ensemble.json")
+            print("  💾 Guardado: datos/pesos_ensemble.json")
     except Exception as e:
         print(f"  Aviso optimizador ensemble: {e}")
         print("  Continua con pesos por defecto (70/30 DC/Poi, 25% XGBoost)")
@@ -561,7 +609,7 @@ def resumen_final(df, archivos):
     ligas = sorted(df['liga_id'].unique())
     print(f"  🏆 Ligas ({len(ligas)})            : {', '.join(ligas)}")
     print(f"  📅 Período               : {df['fecha_utc'].min().date()} → {df['fecha_utc'].max().date()}")
-    print(f"  📁 Modelos guardados en  : datos/")
+    print("  📁 Modelos guardados en  : datos/")
     print()
     print("  Capas activas en predictor_avanzado:")
     print("    ✅ Dixon-Coles MLE (decay 365d)")
@@ -575,7 +623,7 @@ def resumen_final(df, archivos):
     print("    ✅ Ventaja local por equipo")
     print("    ✅ Altitud (visitante penalty)")
     print("    ✅ Clima Open-Meteo (lluvia / viento)")
-    print("    ✅ XGBoost standalone (13 features, blend 25%)")
+    print("    ✅ XGBoost standalone (30 features, blend 25%)")
     print("    ✅ H2H ajuste (±5%, mín 3 partidos)")
     print("    ✅ Motivación tabla ESPN (1.04x → 0.97x)")
     print("    ✅ Calibración por grupo de liga")
@@ -618,7 +666,7 @@ if __name__ == "__main__":
     print("    3   Dixon-Coles MLE con decay temporal (581 equipos)")
     print("    4   Poisson Bivariado")
     print("    5   Calibrador global de temperatura")
-    print("    6   XGBoost standalone (18 features)")
+    print("    6   XGBoost standalone (30 features)")
     print("    7   Calibrador por grupo de liga")
     print("    8   Validación temporal (walk-forward)")
     print("    9   Modelo HT→FT (tabla de transición Half-Time)")
@@ -631,6 +679,8 @@ if __name__ == "__main__":
     fase_understat()        # 1B: xG Understat top 5 ligas
     fase_fbref()            # 1C: xG FBref ligas adicionales
     fase_tabla_espn()       # 1D: tablas de posiciones ESPN
+    fase_lesiones_espn()    # 1E: lesiones ESPN
+    fase_xg_estimativo()    # 1F: xG estimativo transferible
     df_total = fase_carga(archivos)
     fase_entrenar_dixon_coles(df_total)
     fase_entrenar_poisson(df_total)

@@ -21,7 +21,6 @@ Uso:
 from __future__ import annotations
 
 import csv
-import json
 import math
 from datetime import datetime, timedelta
 from functools import lru_cache
@@ -259,6 +258,65 @@ def _factor_de_forma(forma: float, k: float = _K_FORMA) -> float:
     return max(0.80, min(1.20, 1.0 + k * (forma - 0.5)))
 
 
+def _xg_para_partido(partido: dict, equipo: str, es_local: bool) -> tuple[float, float]:
+    rival = partido["away"] if es_local else partido["home"]
+    try:
+        from motor.xg_csv import obtener_xg_proxy
+
+        xg_equipo = obtener_xg_proxy(equipo, como_local=es_local) or 0.0
+        xg_rival = obtener_xg_proxy(rival, como_local=not es_local) or 0.0
+        if xg_equipo > 0 and xg_rival > 0:
+            return xg_equipo, xg_rival
+    except Exception:
+        pass
+
+    gf = partido["gh"] if es_local else partido["ga"]
+    ga = partido["ga"] if es_local else partido["gh"]
+    return max(0.25, 0.65 * gf + 0.45), max(0.25, 0.65 * ga + 0.45)
+
+
+def calcular_xpts(equipo: str, ultimos_n: int = 10) -> Optional[float]:
+    try:
+        import numpy as np
+    except Exception:
+        return None
+
+    equipo_norm = _normalizar(equipo)
+    partidos = []
+    for p in _cargar_todos_los_partidos():
+        es_local = _normalizar(p["home"]) == equipo_norm
+        es_visitante = _normalizar(p["away"]) == equipo_norm
+        if not (es_local or es_visitante):
+            continue
+        partidos.append((p, es_local))
+        if len(partidos) >= ultimos_n:
+            break
+
+    if len(partidos) < 3:
+        return None
+
+    seed = abs(hash(equipo_norm)) % (2**32)
+    rng = np.random.default_rng(seed)
+    total_xpts = 0.0
+    for partido, es_local in partidos:
+        xg_equipo, xg_rival = _xg_para_partido(partido, equipo, es_local)
+        goles_eq = rng.poisson(max(0.05, xg_equipo), size=10000)
+        goles_rival = rng.poisson(max(0.05, xg_rival), size=10000)
+        p_win = float((goles_eq > goles_rival).mean())
+        p_draw = float((goles_eq == goles_rival).mean())
+        total_xpts += 3.0 * p_win + p_draw
+    return total_xpts
+
+
+def _blend_factor_xpts(equipo: str, factor_actual: float, n: int) -> float:
+    n_xpts = max(3, n)
+    xpts = calcular_xpts(equipo, ultimos_n=n_xpts)
+    if xpts is None:
+        return factor_actual
+    factor_xpts = max(0.80, min(1.20, xpts / (n_xpts * 1.4)))
+    return max(0.80, min(1.20, 0.6 * factor_actual + 0.4 * factor_xpts))
+
+
 # ── API pública ───────────────────────────────────────────────────────────────
 
 def obtener_factores_forma(
@@ -287,7 +345,9 @@ def obtener_factores_forma(
         else:
             forma_l = _forma_equipo_elo(local,     n=n)
             forma_v = _forma_equipo_elo(visitante,  n=n)
-        return _factor_de_forma(forma_l), _factor_de_forma(forma_v)
+        factor_l = _factor_de_forma(forma_l)
+        factor_v = _factor_de_forma(forma_v)
+        return _blend_factor_xpts(local, factor_l, n), _blend_factor_xpts(visitante, factor_v, n)
     except Exception:
         return 1.0, 1.0
 

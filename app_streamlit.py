@@ -213,6 +213,7 @@ COLORES = {
 _PAGINAS = {
     # ── Principales ──
     "🔥 Mejores Apuestas":    "Mejores",
+    "💎 Value Picks":         "Value Picks",
     "📅 Por Fecha":           "Partidos",
     "⚡ En Vivo":             "En Vivo",
     "🏆 Por Liga":            "Por Liga",
@@ -242,8 +243,8 @@ def _barra_lateral() -> str:
 
         st.markdown("<hr style='margin: 0 0 12px 0;'>", unsafe_allow_html=True)
 
-        _principales = list(_PAGINAS.keys())[:5]
-        _avanzado    = list(_PAGINAS.keys())[5:]
+        _principales = list(_PAGINAS.keys())[:6]
+        _avanzado    = list(_PAGINAS.keys())[6:]
 
         if "nav_principal" not in st.session_state:
             st.session_state["nav_principal"] = _principales[0]
@@ -499,11 +500,11 @@ def _barra_lateral() -> str:
                     f"<span style='color:#b0b8cc;font-weight:600;'>{cnt}</span></div>"
                     for fn, cnt in _resumen["fuentes"].items()
                 ) +
-                f"</div>"
+                "</div>"
                 # top ligas
-                f"<div style='border-top:1px solid #1a2232;padding-top:7px;margin-bottom:7px;'>"
-                f"<div style='color:#3a5a6a;font-size:0.58rem;text-transform:uppercase;letter-spacing:0.8px;"
-                f"margin-bottom:5px;'>Top ligas</div>"
+                "<div style='border-top:1px solid #1a2232;padding-top:7px;margin-bottom:7px;'>"
+                "<div style='color:#3a5a6a;font-size:0.58rem;text-transform:uppercase;letter-spacing:0.8px;"
+                "margin-bottom:5px;'>Top ligas</div>"
                 + "".join(
                     f"<div style='display:flex;justify-content:space-between;margin-bottom:3px;'>"
                     f"<span style='color:#7a8899;font-size:0.62rem;white-space:nowrap;overflow:hidden;"
@@ -1944,6 +1945,10 @@ def main() -> None:
     if pagina == "Mejores":
         st.markdown("## 🔥 Mejores Apuestas")
         _mostrar_mejores()
+
+    elif pagina == "Value Picks":
+        from interfaz.paginas.value_picks import mostrar_value_picks
+        mostrar_value_picks()
 
     elif pagina == "Partidos":
         st.markdown("## 📅 Por Fecha")

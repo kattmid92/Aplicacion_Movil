@@ -8,6 +8,8 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+from motor.value_betting import analizar_partido, calcular_ev
+
 _LIGAS_DISPONIBLES = {
     "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League (Inglaterra)": "Premier League (Inglaterra)",
     "🇪🇸 La Liga (España)":              "La Liga (España)",
@@ -22,6 +24,92 @@ _LIGAS_DISPONIBLES = {
     "🌎 Copa América":                   "Copa América",
     "🌍 Mundial":                        "Mundial",
 }
+
+
+def _float_or_none(valor) -> float | None:
+    try:
+        if valor in (None, "", "N/A"):
+            return None
+        if pd.isna(valor):
+            return None
+        return float(valor)
+    except (TypeError, ValueError):
+        return None
+
+
+@st.cache_data(ttl=1800, show_spinner=False)
+def _xg_estimado_equipos(local: str, visitante: str) -> tuple[float | None, float | None]:
+    try:
+        from motor.xg_estimativo import estimar_equipo
+
+        return estimar_equipo(local, como_local=True), estimar_equipo(visitante, como_local=False)
+    except Exception:
+        return None, None
+
+
+def _xg_est_row(row) -> str:
+    lam_l = _float_or_none(row.get("lambda_local")) or _float_or_none(row.get("xg_local"))
+    lam_v = _float_or_none(row.get("lambda_visitante")) or _float_or_none(row.get("xg_visitante"))
+    if lam_l is None or lam_v is None:
+        lam_l, lam_v = _xg_estimado_equipos(str(row.get("local") or ""), str(row.get("visitante") or ""))
+    if lam_l is None or lam_v is None:
+        return "n/d"
+    return f"{lam_l:.2f} - {lam_v:.2f}"
+
+
+def _value_estado(row) -> tuple[str, float | None, str | None]:
+    pl = _float_or_none(row.get("p_local") if row.get("p_local") is not None else row.get("pl")) or 0.0
+    pe = _float_or_none(row.get("p_empate") if row.get("p_empate") is not None else row.get("pe")) or 0.0
+    pv = _float_or_none(row.get("p_visitante") if row.get("p_visitante") is not None else row.get("pv")) or 0.0
+    over25 = _float_or_none(row.get("over25")) or 0.0
+    btts = _float_or_none(row.get("btts")) or 0.0
+    cuota_l = _float_or_none(row.get("cuota_1") if row.get("cuota_1") is not None else row.get("cuota_local"))
+    cuota_e = _float_or_none(row.get("cuota_x") if row.get("cuota_x") is not None else row.get("cuota_empate"))
+    cuota_v = _float_or_none(row.get("cuota_2") if row.get("cuota_2") is not None else row.get("cuota_visitante"))
+    cuota_over25 = _float_or_none(row.get("cuota_over25") if row.get("cuota_over25") is not None else row.get("avg_over25"))
+    cuota_under25 = _float_or_none(row.get("cuota_under25") if row.get("cuota_under25") is not None else row.get("avg_under25"))
+
+    picks = analizar_partido(
+        pl, pe, pv, over25, btts,
+        cuota_l=cuota_l, cuota_e=cuota_e, cuota_v=cuota_v,
+        cuota_over25=cuota_over25, cuota_under25=cuota_under25,
+    )
+    if picks:
+        best = picks[0]
+        return f"🟢 {best['ev_pct']} {best['mercado']}", float(best["ev"]), str(best["mercado"])
+
+    candidatos = [
+        ("1", pl, cuota_l),
+        ("X", pe, cuota_e),
+        ("2", pv, cuota_v),
+        ("Over 2.5", over25, cuota_over25),
+        ("Under 2.5", 1.0 - over25, cuota_under25),
+    ]
+    evs = [(mercado, calcular_ev(prob, cuota)) for mercado, prob, cuota in candidatos if cuota and prob > 0]
+    if not evs:
+        return "⚪ Sin cuotas", None, None
+    mercado, ev = max(evs, key=lambda item: item[1])
+    emoji = "🟡" if ev >= 0 else "🔴"
+    return f"{emoji} {ev * 100:.1f}% {mercado}", ev, mercado
+
+
+def _riesgo_texto(row) -> str:
+    bandera = str(row.get("bandera") or row.get("riesgo") or "AMARILLO").upper()
+    emoji = {"VERDE": "🟢", "AMARILLO": "🟡", "ROJO": "🔴"}.get(bandera, "🟡")
+    return f"{emoji} {bandera}"
+
+
+def _tabla_resumen_dashboard(df: pd.DataFrame) -> pd.DataFrame:
+    filas = []
+    for _, row in df.iterrows():
+        value_label, _, _ = _value_estado(row)
+        filas.append({
+            "partido": row.get("partido") or f"{row.get('local', '')} vs {row.get('visitante', '')}",
+            "Value Bet": value_label,
+            "xG est.": _xg_est_row(row),
+            "riesgo": _riesgo_texto(row),
+        })
+    return pd.DataFrame(filas)
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -44,7 +132,9 @@ def _datos_demo_jornada(liga: str, fecha: datetime.date) -> pd.DataFrame:
         p_v = float(rng.uniform(0.15, 0.40))
         p_e = max(1.0 - p_l - p_v, 0.05)
         total = p_l + p_e + p_v
-        p_l /= total; p_e /= total; p_v /= total
+        p_l /= total
+        p_e /= total
+        p_v /= total
         error = float(rng.uniform(4.0, 30.0))
         bandera = "VERDE" if error <= 12 else ("AMARILLO" if error <= 20 else "ROJO")
         filas.append({
@@ -85,6 +175,8 @@ def _tarjeta_partido(row: pd.Series) -> None:
     texto_conf = {"VERDE": "Confiable", "AMARILLO": "Confianza media", "ROJO": "Pocos datos"}[bandera]
     color_conf = {"VERDE": "#00c853", "AMARILLO": "#f59e0b", "ROJO": "#ef4444"}[bandera]
     color_linea = color_conf
+    value_label, _, _ = _value_estado(row)
+    xg_txt = _xg_est_row(row)
 
     if p_l == max(p_l, p_e, p_v):
         favorito = f"⬆ Favorito: {row['local']}"
@@ -121,11 +213,18 @@ def _tarjeta_partido(row: pd.Series) -> None:
 
         c1, c2 = st.columns([3, 1])
         with c1:
-            st.caption(f"📊 +2.5 goles: **{row['over25']*100:.0f}%**  ·  ⚽ Ambos anotan: **{row['btts']*100:.0f}%**")
+            st.caption(
+                f"📊 +2.5 goles: **{row['over25']*100:.0f}%**  ·  "
+                f"⚽ Ambos anotan: **{row['btts']*100:.0f}%**  ·  "
+                f"Value Bet: **{value_label}**  ·  xG est.: **{xg_txt}**"
+            )
         with c2:
             st.markdown(
-                f'<div style="text-align:right;color:{color_conf};font-size:0.78rem;font-weight:600;">'
-                f'{emoji_conf} {texto_conf}</div>',
+                f'<div style="text-align:right;">'
+                f'<span style="display:inline-flex;align-items:center;gap:4px;'
+                f'border:1px solid {color_conf};background:{color_conf}22;'
+                f'border-radius:999px;padding:4px 10px;color:{color_conf};'
+                f'font-size:0.74rem;font-weight:700;">{emoji_conf} {texto_conf}</span></div>',
                 unsafe_allow_html=True
             )
 
@@ -216,6 +315,12 @@ def mostrar_tablero() -> None:
             st.info("📅 No hay partidos hoy en esta liga — mostrando datos de ejemplo")
 
     _kpis(df)
+    st.markdown("#### Resumen operativo")
+    st.dataframe(
+        _tabla_resumen_dashboard(df),
+        use_container_width=True,
+        hide_index=True,
+    )
     st.markdown("---")
     st.markdown(f"#### ⚽ {liga} · {fecha.strftime('%d/%m/%Y')} — {len(df)} partidos")
 

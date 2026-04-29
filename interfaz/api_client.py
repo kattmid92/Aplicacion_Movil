@@ -11,7 +11,11 @@ import httpx
 
 
 def api_base_url() -> str:
-    return os.getenv("FUTBOLIA_API_URL", "http://127.0.0.1:8000").rstrip("/")
+    return (
+        os.getenv("FUTBOLIA_API_URL")
+        or os.getenv("API_URL")
+        or "http://127.0.0.1:8000"
+    ).rstrip("/")
 
 
 def _get_json(path: str, timeout: float = 12.0, params: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -28,7 +32,7 @@ def obtener_partidos_por_fecha_api(fecha: str) -> list[dict[str, Any]]:
     return _get_json(f"/partidos/fecha/{fecha}").get("partidos", [])
 
 
-def obtener_proximos_api(dias: int = 8) -> list[dict[str, Any]]:
+def obtener_proximos_api(dias: int = 7) -> list[dict[str, Any]]:
     return _get_json("/partidos/proximos", params={"dias": dias}).get("partidos", [])
 
 
@@ -36,7 +40,7 @@ def obtener_restantes_api(
     liga: str | None = None,
     desde: str | None = None,
     hasta: str | None = None,
-    limite: int = 5000,
+    limite: int = 40,
 ) -> list[dict[str, Any]]:
     params = {
         "liga": liga,

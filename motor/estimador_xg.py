@@ -155,6 +155,12 @@ def blend_xg_lambda(
     if xg is None or xg <= 0:
         xg = _obtener_xg_fbref(equipo, liga, como_local)
     if xg is None or xg <= 0:
+        try:
+            from motor.xg_estimativo import estimar_equipo
+            xg = estimar_equipo(equipo, como_local=como_local)
+        except Exception:
+            xg = None
+    if xg is None or xg <= 0:
         return lambda_dc
     blended = (1.0 - peso_xg) * lambda_dc + peso_xg * xg
     return round(max(0.18, min(5.0, blended)), 6)
@@ -235,6 +241,11 @@ def _obtener_xg_fbref(
 def invalidar_cache() -> None:
     _cargar_understat.cache_clear()
     _cargar_fbref.cache_clear()
+    try:
+        from motor.xg_estimativo import invalidar_cache as _invalidar_estimativo
+        _invalidar_estimativo()
+    except Exception:
+        pass
 
 
 class EstimadorXG:

@@ -4,7 +4,7 @@ Configuración de fixtures para la suite de tests del Sistema Probabilístico de
 Provee fixtures reutilizables para todos los tests:
 - config_test: Configuración de prueba cargada desde config.test.yaml
 - sesion_db: Base de datos SQLite en memoria (sin esquema creado)
-- sesion_db_con_esquema: SQLite en memoria con las 11 tablas del sistema creadas
+- sesion_db_con_esquema: SQLite en memoria con las 13 tablas del sistema creadas
 - partidos_ejemplo: DataFrame con 100 partidos ficticios realistas (10 equipos, Poisson)
 - features_ejemplo: DataFrame con features calculadas para los partidos ficticios
 - csv_ejemplo: Archivo CSV temporal en formato football-data.co.uk
@@ -64,7 +64,7 @@ def sesion_db(config_test):
 @pytest.fixture(scope="function")
 def sesion_db_con_esquema(config_test):
     """
-    Crea una sesión de base de datos SQLite en memoria con las 11 tablas del sistema.
+    Crea una sesión de base de datos SQLite en memoria con las 13 tablas del sistema.
 
     Cada test obtiene una base de datos limpia con el esquema completo.
     Se destruye automáticamente al finalizar el test.

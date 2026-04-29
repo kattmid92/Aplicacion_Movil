@@ -17,7 +17,6 @@ Se usa en inplay.py cuando estado_detalle == "Half Time".
 from __future__ import annotations
 
 import csv
-import json
 import pickle
 from collections import defaultdict
 from functools import lru_cache
@@ -27,6 +26,7 @@ from typing import Optional
 ROOT      = Path(__file__).resolve().parent.parent
 CRUDOS    = ROOT / "datos" / "crudos"
 MODEL_PATH = ROOT / "datos" / "modelo_ht.pkl"
+CALIBRADOR_PATH = ROOT / "datos" / "calibrador_ht.pkl"
 
 _CODIGOS = ["E0", "SP1", "I1", "D1", "F1", "P1", "B1", "N1"]
 _MIN_MUESTRAS = 30   # mínimo por celda para ser confiable
@@ -55,6 +55,64 @@ def _clave_ht(htr: str, diff_ht: int) -> str:
     return f"{htr}_{diff:+d}"
 
 
+@lru_cache(maxsize=1)
+def _cargar_calibrador() -> dict:
+    if CALIBRADOR_PATH.exists():
+        try:
+            return pickle.loads(CALIBRADOR_PATH.read_bytes())
+        except Exception:
+            return {}
+    return {}
+
+
+def _entrenar_calibradores(probs: dict[str, dict], resultados: dict[str, list[str]]) -> dict:
+    try:
+        import numpy as np
+        from sklearn.isotonic import IsotonicRegression
+    except Exception:
+        return {}
+
+    calibradores: dict[str, dict] = {}
+    for clave, labels in resultados.items():
+        if clave not in probs or len(labels) < 50:
+            continue
+        info = probs[clave]
+        calibradores[clave] = {}
+        for mercado, etiqueta in (("pl", "H"), ("pe", "D"), ("pv", "A")):
+            x = np.full(len(labels), float(info[mercado]), dtype=float)
+            y = np.array([1.0 if label == etiqueta else 0.0 for label in labels], dtype=float)
+            try:
+                iso = IsotonicRegression(out_of_bounds="clip")
+                iso.fit(x, y)
+                calibradores[clave][mercado] = iso
+            except Exception:
+                continue
+    try:
+        CALIBRADOR_PATH.write_bytes(pickle.dumps(calibradores))
+    except Exception:
+        pass
+    return calibradores
+
+
+def _aplicar_calibracion(clave: str, pl: float, pe: float, pv: float) -> tuple[float, float, float]:
+    calibradores = _cargar_calibrador().get(clave)
+    if not calibradores:
+        return pl, pe, pv
+    valores = {"pl": pl, "pe": pe, "pv": pv}
+    for mercado in ("pl", "pe", "pv"):
+        iso = calibradores.get(mercado)
+        if iso is None:
+            continue
+        try:
+            valores[mercado] = float(iso.predict([valores[mercado]])[0])
+        except Exception:
+            pass
+    t = valores["pl"] + valores["pe"] + valores["pv"]
+    if t <= 0:
+        return pl, pe, pv
+    return valores["pl"] / t, valores["pe"] / t, valores["pv"] / t
+
+
 def entrenar() -> dict:
     """
     Construye la tabla de transición HT → FT desde CSVs históricos.
@@ -62,6 +120,7 @@ def entrenar() -> dict:
     """
     # tabla[clave] = {"H": n, "D": n, "A": n, "total": n}
     tabla: dict[str, dict] = defaultdict(lambda: {"H": 0, "D": 0, "A": 0, "total": 0})
+    resultados: dict[str, list[str]] = defaultdict(list)
 
     for codigo in _CODIGOS:
         for ruta in sorted(CRUDOS.glob(f"{codigo}_*.csv")):
@@ -80,6 +139,7 @@ def entrenar() -> dict:
                         clave = _clave_ht(htr, hthg - htag)
                         tabla[clave][ftr]   += 1
                         tabla[clave]["total"] += 1
+                        resultados[clave].append(ftr)
             except Exception:
                 continue
 
@@ -100,6 +160,7 @@ def entrenar() -> dict:
     try:
         ROOT.joinpath("datos").mkdir(exist_ok=True)
         MODEL_PATH.write_bytes(pickle.dumps(probs))
+        _entrenar_calibradores(probs, resultados)
     except Exception:
         pass
 
@@ -137,10 +198,12 @@ def predecir_desde_ht(
 
     # Buscar en tabla con fallback a diff menos específico
     info = tabla.get(clave)
+    clave_usada = clave
     if info is None:
         # Fallback: misma clave sin considerar diff exacto
         clave_base = f"{htr}_+0" if diff >= 0 else f"{htr}_-1"
         info = tabla.get(clave_base)
+        clave_usada = clave_base
 
     if info is None:
         return None
@@ -172,15 +235,18 @@ def predecir_desde_ht(
     except Exception:
         pl, pe, pv = pl_tabla, pe_tabla, pv_tabla
 
+    pl, pe, pv = _aplicar_calibracion(clave_usada, pl, pe, pv)
+
     return {
         "pl":    round(pl, 6),
         "pe":    round(pe, 6),
         "pv":    round(pv, 6),
         "n_ht":  info["n"],
-        "clave": clave,
+        "clave": clave_usada,
         "fuente": "modelo_ht",
     }
 
 
 def invalidar_cache() -> None:
     _cargar_tabla.cache_clear()
+    _cargar_calibrador.cache_clear()

@@ -16,6 +16,8 @@ Tablas implementadas:
  9. eventos_deriva        — Registro de alertas de deriva
 10. ejecuciones_etl       — Auditoría del pipeline ETL
 11. instantaneas_envivo   — Snapshots in-play para auditoría
+12. usuarios              — Usuarios, roles y acceso al producto
+13. suscripciones         — Planes freemium/pro y vigencia mensual
 
 Uso desde línea de comandos:
     python -m motor.base_datos --crear           # Crea todas las tablas
@@ -28,11 +30,6 @@ from __future__ import annotations
 import argparse
 import sys
 from datetime import date, datetime, timezone
-
-
-def _ahora_utc() -> datetime:
-    """Retorna la fecha/hora actual en UTC (compatible con Python 3.12+)."""
-    return datetime.now(timezone.utc)
 from typing import Optional
 
 import yaml
@@ -52,7 +49,6 @@ from sqlalchemy import (
     UniqueConstraint,
     event,
     inspect,
-    text,
 )
 from sqlalchemy import create_engine as _crear_motor_sa
 from sqlalchemy.engine import Engine
@@ -64,6 +60,11 @@ from sqlalchemy.orm import (
     relationship,
     sessionmaker,
 )
+
+
+def _ahora_utc() -> datetime:
+    """Retorna la fecha/hora actual en UTC (compatible con Python 3.12+)."""
+    return datetime.now(timezone.utc)
 
 # =============================================================================
 # Base declarativa — todas las tablas heredan de esta clase
@@ -652,6 +653,94 @@ class InstantaneaEnVivo(Base):
 
 
 # =============================================================================
+# TABLA 12: usuarios
+# =============================================================================
+
+
+class Usuario(Base):
+    __tablename__ = "usuarios"
+
+    __table_args__ = (
+        CheckConstraint(
+            "rol IN ('admin', 'pro', 'freemium')",
+            name="ck_usuario_rol_valido",
+        ),
+        Index("ix_usuarios_email", "email", unique=True),
+        Index("ix_usuarios_rol_activo", "rol", "activo"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    email: Mapped[str] = mapped_column(String(255), nullable=False)
+    nombre: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    rol: Mapped[str] = mapped_column(String(20), nullable=False, default="freemium")
+    activo: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    creado_en: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=_ahora_utc
+    )
+    actualizado_en: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=_ahora_utc, onupdate=_ahora_utc
+    )
+    ultimo_login_en: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
+    suscripciones: Mapped[list["Suscripcion"]] = relationship(
+        "Suscripcion", back_populates="usuario", cascade="all, delete-orphan"
+    )
+
+    def __repr__(self) -> str:
+        return f"<Usuario id={self.id} email='{self.email}' rol='{self.rol}'>"
+
+
+# =============================================================================
+# TABLA 13: suscripciones
+# =============================================================================
+
+
+class Suscripcion(Base):
+    __tablename__ = "suscripciones"
+
+    __table_args__ = (
+        CheckConstraint(
+            "plan IN ('freemium', 'pro')",
+            name="ck_suscripcion_plan_valido",
+        ),
+        CheckConstraint(
+            "estado IN ('activa', 'pendiente', 'cancelada', 'vencida')",
+            name="ck_suscripcion_estado_valido",
+        ),
+        Index("ix_suscripciones_usuario_estado", "usuario_id", "estado"),
+        Index("ix_suscripciones_fechas", "fecha_inicio", "fecha_fin"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    usuario_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False
+    )
+    plan: Mapped[str] = mapped_column(String(20), nullable=False, default="freemium")
+    estado: Mapped[str] = mapped_column(String(20), nullable=False, default="activa")
+    proveedor: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    proveedor_ref: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    fecha_inicio: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=_ahora_utc
+    )
+    fecha_fin: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    creado_en: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=_ahora_utc
+    )
+    actualizado_en: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=_ahora_utc, onupdate=_ahora_utc
+    )
+
+    usuario: Mapped["Usuario"] = relationship("Usuario", back_populates="suscripciones")
+
+    def __repr__(self) -> str:
+        return (
+            f"<Suscripcion usuario_id={self.usuario_id} "
+            f"plan='{self.plan}' estado='{self.estado}'>"
+        )
+
+
+# =============================================================================
 # Funciones utilitarias del módulo
 # =============================================================================
 
@@ -668,6 +757,8 @@ TABLAS_DEL_SISTEMA = [
     "eventos_deriva",
     "ejecuciones_etl",
     "instantaneas_envivo",
+    "usuarios",
+    "suscripciones",
 ]
 
 
@@ -784,7 +875,6 @@ def listar_tablas(motor: Engine) -> list[str]:
 
 def _cargar_config_yaml() -> dict:
     """Carga config.yaml desde la raíz del proyecto."""
-    import os
     from pathlib import Path
 
     # Buscar config.yaml subiendo desde este archivo

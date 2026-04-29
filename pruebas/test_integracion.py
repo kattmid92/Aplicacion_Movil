@@ -182,10 +182,10 @@ class TestEsquemaBaseDatos:
             TABLAS_DEL_SISTEMA,
         )
         assert Partido is not None
-        assert len(TABLAS_DEL_SISTEMA) == 11
+        assert len(TABLAS_DEL_SISTEMA) == 13
 
     def test_crear_tablas_sqlite_memoria(self):
-        """Crea el esquema completo en SQLite en memoria y verifica las 11 tablas."""
+        """Crea el esquema completo en SQLite en memoria y verifica las 13 tablas."""
         from motor.base_datos import (
             TABLAS_DEL_SISTEMA,
             crear_todas_tablas,

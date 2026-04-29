@@ -16,6 +16,7 @@ Referencia blend cuotas: Štrumbelj & Šikonja (2010), Pinnacle market efficienc
 from __future__ import annotations
 
 import json
+import logging
 import math
 from datetime import datetime
 from functools import lru_cache
@@ -23,6 +24,7 @@ from pathlib import Path
 from typing import Optional
 
 ROOT = Path(__file__).resolve().parent.parent
+_LOGGER = logging.getLogger(__name__)
 
 _DC_PATH  = ROOT / "datos" / "parametros_dixon_coles.json"
 _POI_PATH = ROOT / "datos" / "parametros_poisson.json"
@@ -211,11 +213,16 @@ def _probs_de_matriz(mat: list[list[float]]) -> tuple[float, float, float, float
     pl = pe = pv = over25 = btts = 0.0
     for i, fila in enumerate(mat):
         for j, p in enumerate(fila):
-            if i > j:    pl    += p
-            elif i == j: pe    += p
-            else:        pv    += p
-            if i + j > 2.5: over25 += p
-            if i >= 1 and j >= 1: btts += p
+            if i > j:
+                pl += p
+            elif i == j:
+                pe += p
+            else:
+                pv += p
+            if i + j > 2.5:
+                over25 += p
+            if i >= 1 and j >= 1:
+                btts += p
     return pl, pe, pv, over25, btts
 
 
@@ -342,9 +349,12 @@ def _ensemble_dc_poi(
     pl_p = pe_p = pv_p = 0.0
     for i, fila in enumerate(mat_p):
         for j, p in enumerate(fila):
-            if i > j:    pl_p += p
-            elif i == j: pe_p += p
-            else:        pv_p += p
+            if i > j:
+                pl_p += p
+            elif i == j:
+                pe_p += p
+            else:
+                pv_p += p
 
     # Blend
     w_dc = 1.0 - peso_poi
@@ -602,7 +612,8 @@ def predecir(
         w_xgb = float(pesos.get("w_xgb", 0.25))
         pl, pe, pv = blend_con_dc(pl, pe, pv, local, visitante,
                                    peso_xgb=w_xgb, liga=liga,
-                                   avg_h=cuota_l, avg_d=cuota_e, avg_v=cuota_v)
+                                   avg_h=cuota_l, avg_d=cuota_e, avg_v=cuota_v,
+                                   ahh=kwargs.get("ahh") or kwargs.get("AHh") or kwargs.get("AHCh"))
         origen += "_xgb"
     except Exception:
         pass
@@ -610,6 +621,35 @@ def predecir(
     # ── Paso 5: blend cuotas de mercado ──────────────────────────────────────
     tiene_cuotas = bool(cuota_l and cuota_e and cuota_v)
     pl, pe, pv = _blend_mercado(pl, pe, pv, cuota_l, cuota_e, cuota_v)
+
+    # Paso 5d: Asian Handicap como senal adicional de dominio esperado.
+    ahh_valor = kwargs.get("ahh") or kwargs.get("AHh") or kwargs.get("AHCh")
+    try:
+        ahh = float(ahh_valor) if ahh_valor not in (None, "", "N/A") else None
+    except (TypeError, ValueError):
+        ahh = None
+    if ahh is not None:
+        ajuste_l = 1.0
+        ajuste_v = 1.0
+        if ahh < -1.5:
+            ajuste_l = 1.03
+        elif ahh > 1.0:
+            ajuste_v = 1.03
+        if ajuste_l != 1.0 or ajuste_v != 1.0:
+            lh = max(0.18, min(5.0, lh * min(1.05, max(0.95, ajuste_l))))
+            la = max(0.14, min(4.5, la * min(1.05, max(0.95, ajuste_v))))
+            mat = _matriz_dc(lh, la, rho)
+            pl, pe, pv, over25, btts = _probs_de_matriz(mat)
+            t = pl + pe + pv
+            if t > 0:
+                pl, pe, pv = pl / t, pe / t, pv / t
+                pl, pe, pv = _blend_mercado(pl, pe, pv, cuota_l, cuota_e, cuota_v)
+            _LOGGER.debug(
+                "Paso 5d: AH=%s -> ajuste local %.1f%%, visitante %.1f%%",
+                ahh,
+                (ajuste_l - 1.0) * 100.0,
+                (ajuste_v - 1.0) * 100.0,
+            )
 
     # ── Paso 5b: ajuste H2H ──────────────────────────────────────────────────
     h2h_info = {"n": 0, "factor_local": 1.0, "factor_visitante": 1.0}
