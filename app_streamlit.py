@@ -997,11 +997,12 @@ def _mostrar_panel_actualizacion():
 
     st.markdown("---")
     st.markdown("##### 📊 Estado de los datos")
-    from pathlib import Path as _P2
     import pandas as _pd
     import datetime as _dt2
-    dir_crudos = _P2("datos/crudos")
-    archivos   = list(dir_crudos.glob("*.csv")) if dir_crudos.exists() else []
+    from motor.rutas_datos import iter_csv_api_football as _iter_csv_api_football
+    from motor.rutas_datos import iter_csv_football_data as _iter_csv_football_data
+
+    archivos = _iter_csv_football_data() + _iter_csv_api_football()
     if archivos:
         filas = []
         for archivo in sorted(archivos):
@@ -1023,7 +1024,7 @@ def _mostrar_panel_actualizacion():
         if filas:
             st.dataframe(_pd.DataFrame(filas), use_container_width=True, hide_index=True)
     else:
-        st.warning("No se encontraron archivos en datos/crudos/")
+        st.warning("No se encontraron CSVs en datos/historicos ni datos/incremental.")
 
     st.markdown("---")
     if st.button("← Volver al dashboard", key="btn_volver_actualizacion"):

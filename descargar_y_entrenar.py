@@ -11,10 +11,22 @@ Uso:
     python descargar_y_entrenar.py
 """
 
+import argparse
 import sys
 import time
 from datetime import date
 from pathlib import Path
+
+from motor.rutas_datos import (
+    ANIO_INCREMENTAL_ACTUAL,
+    API_FOOTBALL_HISTORICO_DIR,
+    directorio_football_data_temporada,
+    ensure_data_dirs,
+    iter_csv_api_football,
+    iter_csv_football_data,
+    temporada_codigo_actual,
+    temporadas_codigo_entre,
+)
 
 # Forzar salida UTF-8 en Windows para evitar errores con caracteres especiales.
 try:
@@ -29,6 +41,7 @@ except Exception:
 # CONFIGURACIÓN
 # ══════════════════════════════════════════════
 
+SCRAPER_NOMBRE = "football_data_historico"
 LIGAS_CSV = ["E0", "SP1", "I1", "D1", "F1", "P1", "B1", "N1"]
 NOMBRES_LIGAS = {
     "E0":  "Premier League (Inglaterra)",
@@ -40,7 +53,6 @@ NOMBRES_LIGAS = {
     "B1":  "Jupiler League (Bélgica)",
     "N1":  "Eredivisie (Países Bajos)",
 }
-DIRECTORIO_CRUDOS = Path("datos/crudos")
 
 
 def _temporada_csv_actual(hoy: date | None = None) -> str:
@@ -64,7 +76,48 @@ def _temporadas_csv_desde_2016(hoy: date | None = None) -> list[str]:
     return temporadas
 
 
-TEMPORADAS = _temporadas_csv_desde_2016()
+TEMPORADA_ACTUAL = temporada_codigo_actual()
+
+
+def _parse_fecha(valor: str) -> date:
+    try:
+        return date.fromisoformat(valor)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("Usa formato YYYY-MM-DD") from exc
+
+
+def _temporadas_objetivo(args: argparse.Namespace) -> list[str]:
+    if args.temporada:
+        return [str(args.temporada).strip()]
+    if args.desde or args.hasta:
+        desde = args.desde or date(ANIO_INCREMENTAL_ACTUAL, 1, 1)
+        hasta = args.hasta or date.today()
+        return temporadas_codigo_entre(desde, hasta)
+    if args.historico_completo or not args.solo_actual:
+        return _temporadas_csv_desde_2016()
+    return [TEMPORADA_ACTUAL]
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Entrena modelos usando historicos congelados e incremental actual."
+    )
+    parser.add_argument("--desde", type=_parse_fecha, help="Fecha inicial explicita YYYY-MM-DD")
+    parser.add_argument("--hasta", type=_parse_fecha, help="Fecha final explicita YYYY-MM-DD")
+    parser.add_argument("--temporada", help="Temporada football-data explicita, ejemplo 2526")
+    parser.add_argument(
+        "--solo-actual",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Por defecto solo descarga la temporada incremental actual.",
+    )
+    parser.add_argument(
+        "--historico-completo",
+        action="store_true",
+        help="Descarga historico 2016-actual de forma explicita.",
+    )
+    parser.add_argument("--forzar", action="store_true", help="Redescarga aunque exista el CSV.")
+    return parser.parse_args()
 
 
 def separador(titulo):
@@ -86,27 +139,37 @@ ARCHIVOS_API = [
 # ══════════════════════════════════════════════
 # FASE 1 — DESCARGA CSV
 # ══════════════════════════════════════════════
-def fase_descarga():
+def fase_descarga(args: argparse.Namespace) -> list[Path]:
     from ingesta_datos.scraper_respaldo import descargar_datos_futbol
-    separador("FASE 1 — DESCARGANDO HISTÓRICOS (2016-2026)")
-    DIRECTORIO_CRUDOS.mkdir(parents=True, exist_ok=True)
+    temporadas = _temporadas_objetivo(args)
+    separador("FASE 1 - DESCARGA FOOTBALL-DATA")
+    print(f"  Scraper: {SCRAPER_NOMBRE}")
+    print(f"  Temporadas objetivo: {temporadas[0]} -> {temporadas[-1]}")
+    ensure_data_dirs()
 
     exitosos, fallidos = [], []
 
     for liga in LIGAS_CSV:
         print(f"\n  📥 {NOMBRES_LIGAS[liga]}")
-        for temporada in TEMPORADAS:
+        for temporada in temporadas:
+            directorio_destino = directorio_football_data_temporada(temporada)
             nombre  = f"{liga}_{temporada}.csv"
-            destino = DIRECTORIO_CRUDOS / nombre
+            destino = directorio_destino / nombre
 
-            if destino.exists() and destino.stat().st_size > 1024:
+            if destino.exists() and destino.stat().st_size > 1024 and not args.forzar:
                 print(f"     ✓ {nombre} (ya existe)")
                 exitosos.append(destino)
                 continue
 
             print(f"     ↓ {nombre}... ", end="", flush=True)
             try:
-                descargar_datos_futbol(liga, temporada, str(DIRECTORIO_CRUDOS), 1.0, False)
+                descargar_datos_futbol(
+                    liga,
+                    temporada,
+                    str(directorio_destino),
+                    1.0,
+                    args.forzar,
+                )
                 print("OK ✓")
                 exitosos.append(destino)
             except Exception as e:
@@ -123,14 +186,18 @@ def fase_descarga():
 # ══════════════════════════════════════════════
 # FASE 1B — UNDERSTAT xG (scraping gratuito)
 # ══════════════════════════════════════════════
-def fase_understat():
+def fase_understat(args: argparse.Namespace):
     separador("FASE 1B — DESCARGANDO xG (understat.com)")
     try:
         import sys as _sys
         _sys.path.insert(0, str(Path(__file__).resolve().parent))
         from scrapers.understat import descargar_todo, LIGAS_UNDERSTAT
 
-        temporadas = [str(y) for y in range(2018, 2026)]
+        temporadas = (
+            [str(y) for y in range(2018, ANIO_INCREMENTAL_ACTUAL + 1)]
+            if args.historico_completo or not args.solo_actual
+            else [str(ANIO_INCREMENTAL_ACTUAL)]
+        )
         print(f"  Ligas: {', '.join(LIGAS_UNDERSTAT.keys())}")
         print(f"  Temporadas: {temporadas[0]} -> {temporadas[-1]}")
 
@@ -147,11 +214,15 @@ def fase_understat():
 # ══════════════════════════════════════════════
 # FASE 1C — FBREF xG (ligas no cubiertas por Understat)
 # ══════════════════════════════════════════════
-def fase_fbref():
+def fase_fbref(args: argparse.Namespace):
     separador("FASE 1C — DESCARGANDO xG FBref (Championship, Eredivisie, etc.)")
     try:
         from scrapers.fbref import descargar_todo as fbref_dl
-        temporadas = list(range(2020, 2026))
+        temporadas = (
+            list(range(2020, ANIO_INCREMENTAL_ACTUAL + 1))
+            if args.historico_completo or not args.solo_actual
+            else [ANIO_INCREMENTAL_ACTUAL]
+        )
         print(f"  Temporadas: {temporadas[0]}-{temporadas[-1]}")
 
         def cb(msg):
@@ -227,13 +298,15 @@ def fase_xg_estimativo():
 # ══════════════════════════════════════════════
 # FASE 2 — CARGA Y UNIFICACIÓN
 # ══════════════════════════════════════════════
-def fase_carga(archivos):
+def fase_carga(archivos: list[Path] | None = None):
     import pandas as pd
     from ingesta_datos.cargador_csv import cargar_csv
     separador("FASE 2 — PROCESANDO DATOS")
 
     frames = []
-    for archivo in archivos:
+    archivos_entrenamiento = archivos or iter_csv_football_data()
+    print(f"  CSV football-data disponibles: {len(archivos_entrenamiento)}")
+    for archivo in archivos_entrenamiento:
         if not archivo.exists():
             continue
         try:
@@ -248,18 +321,17 @@ def fase_carga(archivos):
 
     # Cargar CSV adicionales de API-Football
     print("\n  🌐 Cargando datos de API-Football...")
-    for nombre in ARCHIVOS_API:
-        archivo = DIRECTORIO_CRUDOS / nombre
-        if not archivo.exists():
-            print(f"  ⚠️  {nombre} no encontrado (ejecuta descargar_api_historicos.py)")
-            continue
+    api_files = [p for p in iter_csv_api_football() if p.name in ARCHIVOS_API or p.name.endswith("_2026.csv")]
+    if not api_files:
+        print(f"  ⚠️  Sin CSV API-Football en {API_FOOTBALL_HISTORICO_DIR}")
+    for archivo in api_files:
         try:
             df = pd.read_csv(archivo)
             df["fecha_utc"] = pd.to_datetime(df["fecha_utc"], errors="coerce")
             frames.append(df)
-            print(f"  ✓ {nombre}: {len(df)} partidos")
+            print(f"  ✓ {archivo.name}: {len(df)} partidos")
         except Exception as e:
-            print(f"  ✗ {nombre}: {e}")
+            print(f"  ✗ {archivo.name}: {e}")
 
     if not frames:
         print("  ❌ No hay datos.")
@@ -648,14 +720,17 @@ def resumen_final(df, archivos):
 # MAIN
 # ══════════════════════════════════════════════
 if __name__ == "__main__":
+    args = parse_args()
+    temporadas_plan = _temporadas_objetivo(args)
     print("\n" + "⚽ "*30)
     print("  SISTEMA PROBABILÍSTICO FÚTBOL v4.0 — Entrenamiento completo")
     print("⚽ "*30)
     print("\n  📋 Ligas a descargar (CSV gratuitos football-data.co.uk):")
     for cod, nombre in NOMBRES_LIGAS.items():
         print(f"     {cod:4s} → {nombre}")
-    print(f"\n  📅 Temporadas: {TEMPORADAS[0]} → {TEMPORADAS[-1]}")
-    print(f"  📦 Total archivos: {len(LIGAS_CSV) * len(TEMPORADAS)} CSVs")
+    print(f"\n  📅 Temporadas descarga: {temporadas_plan[0]} → {temporadas_plan[-1]}")
+    print(f"  📦 Total archivos descarga: {len(LIGAS_CSV) * len(temporadas_plan)} CSVs")
+    print("  📁 Entrenamiento: historicos congelados + incremental actual disponible")
     print()
     print("  Pipeline completo:")
     print("    1   Descarga CSVs football-data.co.uk (8 ligas)")
@@ -675,13 +750,13 @@ if __name__ == "__main__":
 
     t0 = time.time()
 
-    archivos = fase_descarga()
-    fase_understat()        # 1B: xG Understat top 5 ligas
-    fase_fbref()            # 1C: xG FBref ligas adicionales
+    archivos = fase_descarga(args)
+    fase_understat(args)    # 1B: xG Understat top 5 ligas
+    fase_fbref(args)        # 1C: xG FBref ligas adicionales
     fase_tabla_espn()       # 1D: tablas de posiciones ESPN
     fase_lesiones_espn()    # 1E: lesiones ESPN
     fase_xg_estimativo()    # 1F: xG estimativo transferible
-    df_total = fase_carga(archivos)
+    df_total = fase_carga()
     fase_entrenar_dixon_coles(df_total)
     fase_entrenar_poisson(df_total)
     fase_calibrar()         # 5: calibrador global + backtest

@@ -8,6 +8,8 @@ import warnings
 import pandas as pd
 import streamlit as st
 
+from motor.rutas_datos import iter_csv_api_football, iter_csv_football_data
+
 try:
     import plotly.graph_objects as go
 except Exception:
@@ -76,12 +78,8 @@ def _resolver_nombre_liga(archivo: Path, df: pd.DataFrame) -> str:
 
 @st.cache_data(ttl=600, show_spinner=False)
 def _matriz_cobertura_liga_mes() -> pd.DataFrame:
-    dir_crudos = Path("datos/crudos")
-    if not dir_crudos.exists():
-        return pd.DataFrame()
-
     registros: list[dict] = []
-    for archivo in sorted(dir_crudos.glob("*.csv")):
+    for archivo in sorted(iter_csv_football_data() + iter_csv_api_football()):
         try:
             df = pd.read_csv(archivo, dtype=str, on_bad_lines="skip")
             if df.empty:
@@ -196,13 +194,13 @@ def _tabla_fuentes_sugeridas() -> pd.DataFrame:
                 "Fuente": "Ligas/Federaciones oficiales",
                 "Cobertura": "Historial local especifico",
                 "Formato": "CSV/HTML",
-                "Integracion": "Descargar CSV y guardar en datos/crudos",
+                "Integracion": "Guardar CSV en datos/historicos o datos/incremental/2026",
             },
             {
                 "Fuente": "Datasets historicos (Kaggle)",
                 "Cobertura": "Temporadas antiguas",
                 "Formato": "CSV",
-                "Integracion": "Importar a datos/crudos y volver a entrenar",
+                "Integracion": "Importar a datos/historicos y volver a entrenar",
             },
         ]
     )
@@ -224,7 +222,7 @@ def mostrar_cobertura_datos() -> None:
 
     tabla = _matriz_cobertura_liga_mes()
     if tabla.empty:
-        st.warning("No se encontraron datos en datos/crudos.")
+        st.warning("No se encontraron datos en datos/historicos ni datos/incremental.")
         return
 
     col_f1, col_f2 = st.columns([1, 2])
@@ -281,7 +279,9 @@ def mostrar_cobertura_datos() -> None:
 
     st.markdown("#### Tabla detallada")
     tabla_show = tabla_filtrada.copy()
-    tabla_show.index = [f"{_LIGA_TAGS.get(l, '[LIGA]')} {l}" for l in tabla_show.index]
+    tabla_show.index = [
+        f"{_LIGA_TAGS.get(liga, '[LIGA]')} {liga}" for liga in tabla_show.index
+    ]
     st.dataframe(tabla_show, use_container_width=True, height=420)
 
     csv = tabla_filtrada.reset_index().to_csv(index=False).encode("utf-8")

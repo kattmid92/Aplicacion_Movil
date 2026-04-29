@@ -3,7 +3,7 @@ Scraper de respaldo del Sistema Probabilístico de Fútbol v3.0.
 
 Responsabilidades:
 - Descargar CSVs históricos de football-data.co.uk vía HTTP (sin coste, sin autenticación)
-- Guardar archivos en datos/crudos/ con nombre estándar <codigo_liga>_<temporada>.csv
+- Guardar archivos en datos/historicos/ o datos/incremental/2026/ con nombre estándar <codigo_liga>_<temporada>.csv
 - Respetar rate limiting con pausa configurable entre descargas
 - Verificar integridad del CSV descargado (tamaño mínimo y columnas obligatorias)
 - CLI: --liga, --temporada, --todas-las-ligas
@@ -23,10 +23,18 @@ from __future__ import annotations
 import argparse
 import sys
 import time
+from datetime import date
 from pathlib import Path
-from typing import Optional
 
 from loguru import logger
+
+from motor.rutas_datos import (
+    ANIO_INCREMENTAL_ACTUAL,
+    directorio_football_data_temporada,
+    ensure_data_dirs,
+    temporada_codigo_actual,
+    temporadas_codigo_entre,
+)
 
 
 # =============================================================================
@@ -74,7 +82,7 @@ _PAUSA_ENTRE_DESCARGAS_SEG = 2.0
 def descargar_datos_futbol(
     codigo_liga: str,
     codigo_temporada: str,
-    directorio_destino: str = "datos/crudos",
+    directorio_destino: str | None = None,
     pausa_seg: float = _PAUSA_ENTRE_DESCARGAS_SEG,
     sobreescribir: bool = False,
 ) -> str:
@@ -83,7 +91,7 @@ def descargar_datos_futbol(
 
     Construye la URL estándar, descarga el archivo con urllib.request (sin
     dependencias externas), verifica la integridad básica y lo guarda en
-    datos/crudos/<codigo_liga>_<codigo_temporada>.csv.
+    datos/historicos/football_data/ o datos/incremental/2026/football_data/.
 
     Parámetros:
         codigo_liga: Código de liga de football-data.co.uk (ej: 'E0', 'SP1')
@@ -108,7 +116,12 @@ def descargar_datos_futbol(
 
     url = _URL_BASE_FD.format(temporada=codigo_temporada, liga=codigo_liga)
     nombre_archivo = f"{codigo_liga}_{codigo_temporada}.csv"
-    ruta_destino = Path(directorio_destino) / nombre_archivo
+    destino_dir = (
+        Path(directorio_destino)
+        if directorio_destino
+        else directorio_football_data_temporada(codigo_temporada)
+    )
+    ruta_destino = destino_dir / nombre_archivo
 
     # Crear directorio si no existe
     ruta_destino.parent.mkdir(parents=True, exist_ok=True)
@@ -150,7 +163,7 @@ def descargar_datos_futbol(
 def descargar_multiples_ligas(
     codigos_liga: list[str],
     codigo_temporada: str,
-    directorio_destino: str = "datos/crudos",
+    directorio_destino: str | None = None,
     pausa_seg: float = _PAUSA_ENTRE_DESCARGAS_SEG,
     sobreescribir: bool = False,
 ) -> dict[str, str]:
@@ -160,7 +173,7 @@ def descargar_multiples_ligas(
     Parámetros:
         codigos_liga: Lista de códigos de liga (ej: ['E0', 'SP1', 'I1'])
         codigo_temporada: Temporada en formato '2425'
-        directorio_destino: Directorio de destino
+        directorio_destino: Directorio de destino; si es None usa historicos/incremental.
         pausa_seg: Pausa entre descargas
         sobreescribir: Si True, reemplaza archivos existentes
 
@@ -310,7 +323,7 @@ class ScraperRespaldo:
             config: Diccionario de configuración del sistema
         """
         cfg_etl = config.get("etl", config)
-        self.directorio_crudos = cfg_etl.get("directorio_crudos", "datos/crudos")
+        self.directorio_crudos = cfg_etl.get("directorio_crudos")
         self.pausa_seg = cfg_etl.get("pausa_descarga_seg", _PAUSA_ENTRE_DESCARGAS_SEG)
         self._config = config
 
@@ -384,7 +397,7 @@ class ScraperRespaldo:
         """
         return self.descargar_liga(liga, temporada)
 
-    def scrape_fbref(self, url: str) -> "pd.DataFrame":
+    def scrape_fbref(self, url: str):
         """
         Reservado para Fase 6: extracción de xG y estadísticas avanzadas de FBref.
 
@@ -402,6 +415,13 @@ class ScraperRespaldo:
 # =============================================================================
 # CLI
 # =============================================================================
+
+
+def _parse_fecha(valor: str) -> date:
+    try:
+        return date.fromisoformat(valor)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("Usa formato YYYY-MM-DD") from exc
 
 
 def _main() -> None:
@@ -423,9 +443,18 @@ def _main() -> None:
     )
     parser.add_argument("--liga", type=str, help="Código de liga (ej: E0, SP1, I1)")
     parser.add_argument("--temporada", type=str, help="Temporada en formato 2425 (24/25)")
+    parser.add_argument("--desde", type=_parse_fecha, help="Fecha inicial explicita YYYY-MM-DD")
+    parser.add_argument("--hasta", type=_parse_fecha, help="Fecha final explicita YYYY-MM-DD")
+    parser.add_argument(
+        "--solo-actual",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Por defecto descarga solo la temporada incremental actual.",
+    )
+    parser.add_argument("--forzar", action="store_true", help="Alias de --sobreescribir")
     parser.add_argument("--todas-las-ligas", action="store_true", help="Descargar todas las ligas disponibles")
     parser.add_argument("--listar-ligas", action="store_true", help="Mostrar ligas disponibles y salir")
-    parser.add_argument("--directorio", type=str, default="datos/crudos", help="Directorio de destino")
+    parser.add_argument("--directorio", type=str, help="Directorio de destino")
     parser.add_argument("--sobreescribir", action="store_true", help="Sobreescribir archivos existentes")
     parser.add_argument("--pausa", type=float, default=_PAUSA_ENTRE_DESCARGAS_SEG, help="Pausa entre descargas (segundos)")
     parser.add_argument("--config", type=str, default="config.yaml", help="Ruta al config.yaml")
@@ -441,8 +470,19 @@ def _main() -> None:
         parser.print_help()
         sys.exit(0)
 
-    if not args.temporada:
-        print("[ERROR] Se requiere --temporada (ej: 2425 para la temporada 24/25)")
+    if args.temporada:
+        temporadas = [args.temporada]
+    elif args.desde or args.hasta:
+        desde = args.desde or date(ANIO_INCREMENTAL_ACTUAL, 1, 1)
+        hasta = args.hasta or date.today()
+        temporadas = temporadas_codigo_entre(desde, hasta)
+    elif args.solo_actual:
+        temporadas = [temporada_codigo_actual()]
+    else:
+        temporadas = []
+
+    if not temporadas:
+        print("[ERROR] Pasa --temporada, --desde/--hasta o deja --solo-actual activo.")
         sys.exit(1)
 
     # Cargar configuración opcional
@@ -451,30 +491,36 @@ def _main() -> None:
         with open(args.config, encoding="utf-8") as f:
             config = yaml.safe_load(f)
     except Exception:
-        config = {"etl": {"directorio_crudos": args.directorio}}
+        config = {"etl": {}}
+    if not isinstance(config, dict):
+        config = {"etl": {}}
 
-    config.setdefault("etl", {})["directorio_crudos"] = args.directorio
+    if args.directorio:
+        config.setdefault("etl", {})["directorio_crudos"] = args.directorio
     config["etl"]["pausa_descarga_seg"] = args.pausa
 
     scraper = ScraperRespaldo(config)
+    ensure_data_dirs()
+    sobreescribir = args.sobreescribir or args.forzar
 
-    if args.todas_las_ligas:
-        print(f"\nDescargando todas las ligas para temporada {args.temporada}...")
-        resultados = scraper.descargar_todas_las_ligas(args.temporada, args.sobreescribir)
-        print(f"\nResultados ({len(resultados)} exitosas):")
-        for liga, ruta in resultados.items():
-            print(f"  [OK] {liga}: {ruta}")
-        fallidas = set(LIGAS_DISPONIBLES.keys()) - set(resultados.keys())
-        for liga in sorted(fallidas):
-            print(f"  [ERROR] {liga}")
-    else:
-        try:
-            ruta = scraper.descargar_liga(args.liga, args.temporada, args.sobreescribir)
-            print(f"\n[OK] {args.liga} temporada {args.temporada}")
-            print(f"     Guardado en: {ruta}")
-        except Exception as exc:
-            print(f"\n[ERROR] {exc}")
-            sys.exit(1)
+    for temporada in temporadas:
+        if args.todas_las_ligas:
+            print(f"\nDescargando todas las ligas para temporada {temporada}...")
+            resultados = scraper.descargar_todas_las_ligas(temporada, sobreescribir)
+            print(f"\nResultados ({len(resultados)} exitosas):")
+            for liga, ruta in resultados.items():
+                print(f"  [OK] {liga}: {ruta}")
+            fallidas = set(LIGAS_DISPONIBLES.keys()) - set(resultados.keys())
+            for liga in sorted(fallidas):
+                print(f"  [ERROR] {liga}")
+        else:
+            try:
+                ruta = scraper.descargar_liga(args.liga, temporada, sobreescribir)
+                print(f"\n[OK] {args.liga} temporada {temporada}")
+                print(f"     Guardado en: {ruta}")
+            except Exception as exc:
+                print(f"\n[ERROR] {exc}")
+                sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -13,8 +13,6 @@ import argparse
 import csv
 import json
 import math
-import re
-import unicodedata
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -22,17 +20,28 @@ from typing import Any
 import httpx
 import pandas as pd
 
+from motor.rutas_datos import (
+    ANIO_INCREMENTAL_ACTUAL,
+    CACHE_DIR,
+    PROCESADOS_DIR,
+    clave_fixture,
+    ensure_data_dirs,
+    normalizar_nombre_equipo,
+    puntaje_registro,
+)
+
 TZ_LIMA = timezone(timedelta(hours=-5))
 ROOT = Path(__file__).resolve().parent
-OUT_CSV = ROOT / "datos" / "procesados" / "fixtures_restantes.csv"
-OUT_JSON = ROOT / "datos" / "cache" / "fixtures_restantes.json"
+SCRAPER_NOMBRE = "espn_fixtures"
+OUT_CSV = PROCESADOS_DIR / "fixtures_restantes.csv"
+OUT_JSON = CACHE_DIR / "fixtures_restantes.json"
 
 ESPN_SCOREBOARD_URL = (
     "https://site.api.espn.com/apis/site/v2/sports/soccer/{codigo}/scoreboard"
 )
 FOOTBALL_DATA_FIXTURES_URL = "https://www.football-data.co.uk/fixtures.csv"
-API_FOOTBALL_CACHE = ROOT / "datos" / "cache" / "proximos_8dias.json"
-API_FOOTBALL_FECHAS_DIR = ROOT / "datos" / "cache" / "partidos_por_fecha"
+API_FOOTBALL_CACHE = CACHE_DIR / "proximos_8dias.json"
+API_FOOTBALL_FECHAS_DIR = CACHE_DIR / "partidos_por_fecha"
 
 ESPN_LIGAS: dict[str, dict[str, str]] = {
     "eng.1": {"liga": "Premier League (Inglaterra)", "pais": "Inglaterra"},
@@ -114,44 +123,16 @@ def _utc_now() -> datetime:
 
 
 def _normalizar_texto(valor: object) -> str:
-    texto = str(valor or "").strip()
-    texto = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode("ascii")
-    texto = texto.lower()
-    texto = texto.replace("&", " and ")
-    texto = re.sub(r"[^a-z0-9 ]+", " ", texto)
-    tokens = [
-        t
-        for t in texto.split()
-        if t not in {"fc", "cf", "sc", "ac", "cd", "club", "the", "de", "la"}
-    ]
-    normalizado = " ".join(tokens).strip()
-    alias = {
-        "man united": "manchester united",
-        "man city": "manchester city",
-        "nottm forest": "nottingham forest",
-        "newcastle": "newcastle united",
-        "wolves": "wolverhampton wanderers",
-        "spurs": "tottenham hotspur",
-        "st gilloise": "union saint gilloise",
-        "st truiden": "sint truiden",
-        "ein frankfurt": "eintracht frankfurt",
-        "leverkusen": "bayer leverkusen",
-        "ath bilbao": "athletic bilbao",
-        "ath madrid": "atletico madrid",
-        "betis": "real betis",
-        "sociedad": "real sociedad",
-        "psg": "paris saint germain",
-        "inter": "internazionale",
-    }
-    return alias.get(normalizado, normalizado)
+    return normalizar_nombre_equipo(valor)
 
 
 def _fecha_default_desde() -> date:
-    return datetime.now(TZ_LIMA).date()
+    return date(ANIO_INCREMENTAL_ACTUAL, 1, 1)
 
 
 def _fecha_default_hasta(desde: date) -> date:
-    return desde + timedelta(days=100)
+    hoy = datetime.now(TZ_LIMA).date()
+    return max(hoy + timedelta(days=14), desde)
 
 
 def _parse_fecha(valor: str) -> date:
@@ -694,8 +675,7 @@ def deduplicar(partidos: list[dict[str, Any]]) -> list[dict[str, Any]]:
             continue
         salida.append(partido)
 
-    vistos: set[tuple[str, str, str, str]] = set()
-    unicos: list[dict[str, Any]] = []
+    consolidados: dict[tuple[str, ...], dict[str, Any]] = {}
     for partido in sorted(
         salida,
         key=lambda p: (
@@ -705,17 +685,17 @@ def deduplicar(partidos: list[dict[str, Any]]) -> list[dict[str, Any]]:
             str(p.get("local") or ""),
         ),
     ):
-        clave = (
-            _normalizar_texto(partido.get("liga")),
-            str(partido.get("fecha_lima") or ""),
-            _normalizar_texto(partido.get("local")),
-            _normalizar_texto(partido.get("visitante")),
-        )
-        if clave in vistos:
+        clave = clave_fixture(partido, incluir_fuente=False)
+        existente = consolidados.get(clave)
+        if existente is None:
+            consolidados[clave] = partido
             continue
-        vistos.add(clave)
-        unicos.append(partido)
-    return unicos
+        if puntaje_registro(partido) > puntaje_registro(existente):
+            _merge_datos(partido, existente)
+            consolidados[clave] = partido
+        else:
+            _merge_datos(existente, partido)
+    return list(consolidados.values())
 
 
 def aplicar_predicciones(partidos: list[dict[str, Any]]) -> None:
@@ -777,7 +757,7 @@ def aplicar_predicciones(partidos: list[dict[str, Any]]) -> None:
             fu = str(partido.get("fecha_utc") or "")
             hu = str(partido.get("hora_utc")  or "")
             if fu and hu:
-                from datetime import datetime as _dt, timezone as _tz
+                from datetime import datetime as _dt
                 fecha_utc_dt = _dt.fromisoformat(f"{fu}T{hu}:00+00:00")
         except Exception:
             pass
@@ -875,6 +855,7 @@ def _limpiar_json(valor: Any) -> Any:
 
 
 def guardar(partidos: list[dict[str, Any]], metadata: dict[str, Any]) -> None:
+    ensure_data_dirs()
     OUT_CSV.parent.mkdir(parents=True, exist_ok=True)
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
 
@@ -911,6 +892,7 @@ def construir_metadata(
         por_fuente[fuente] = por_fuente.get(fuente, 0) + 1
 
     return {
+        "scraper": SCRAPER_NOMBRE,
         "generado_en_utc": _utc_now().isoformat(),
         "desde": desde.isoformat(),
         "hasta": hasta.isoformat(),
@@ -943,6 +925,14 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Actualiza fixtures restantes multi-fuente.")
     parser.add_argument("--desde", type=_parse_fecha, default=_fecha_default_desde())
     parser.add_argument("--hasta", type=_parse_fecha)
+    parser.add_argument("--temporada", help="Temporada explicita, por ejemplo 2026 o 2526.")
+    parser.add_argument(
+        "--solo-actual",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Limita la ejecucion normal al incremental vigente.",
+    )
+    parser.add_argument("--forzar", action="store_true", help="Regenera salidas aunque existan.")
     return parser.parse_args()
 
 

@@ -5,16 +5,16 @@ Complementa a Understat cubriendo ligas adicionales:
 Championship, Eredivisie, Primeira Liga, Scottish Prem, Super Lig, etc.
 
 FBref embede tablas HTML parseables con pandas.
-Guarda en datos/crudos/fbref_{liga_code}_{temporada}.json
+Guarda cache xG regenerable segun la configuracion de datos vigente.
 """
 from __future__ import annotations
 import json
 import time
-from pathlib import Path
 from typing import Optional
 
-ROOT   = Path(__file__).resolve().parent.parent
-CRUDOS = ROOT / "datos" / "crudos"
+from motor.rutas_datos import CACHE_DIR
+
+CRUDOS = CACHE_DIR / "xg"
 
 # FBref competition IDs (en URL)
 _LIGAS_FBREF: dict[str, dict] = {

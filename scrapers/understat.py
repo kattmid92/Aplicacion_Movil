@@ -1,19 +1,19 @@
 # -*- coding: utf-8 -*-
 """
 Scraper de xG desde understat.com — gratuito, sin API key.
-Descarga datos de temporadas 2018-2024 para top 5 ligas europeas.
-Guarda en datos/crudos/understat_{liga}_{temporada}.json
+Por defecto se ejecuta para el incremental vigente desde el pipeline principal.
+Guarda cache xG regenerable segun la configuracion de datos vigente.
 """
 from __future__ import annotations
 import json
 import re
 import time
 import urllib.request
-from pathlib import Path
 from typing import Optional
 
-ROOT   = Path(__file__).resolve().parent.parent
-CRUDOS = ROOT / "datos" / "crudos"
+from motor.rutas_datos import CACHE_DIR
+
+CRUDOS = CACHE_DIR / "xg"
 
 LIGAS_UNDERSTAT = {
     "EPL":        "Premier League (Inglaterra)",

@@ -2,7 +2,7 @@
 Pipeline ETL principal del Sistema Probabilístico de Fútbol v3.0.
 
 Orquesta el flujo completo de datos:
-1. Descarga o carga de CSVs desde datos/crudos/
+1. Descarga o carga de CSVs desde datos/historicos/ y datos/incremental/2026/
 2. Normalización de nombres y formatos
 3. Validación de integridad y rangos
 4. Cálculo de features e ingeniería de características

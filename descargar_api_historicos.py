@@ -7,6 +7,7 @@ Uso:
 
 from __future__ import annotations
 
+import argparse
 import json
 import time
 from datetime import date
@@ -16,13 +17,19 @@ import httpx
 import pandas as pd
 
 from motor.credenciales import api_football_key_principal
+from motor.rutas_datos import (
+    ANIO_INCREMENTAL_ACTUAL,
+    API_FOOTBALL_CACHE_HISTORICO_DIR,
+    directorio_api_football_temporada,
+    ensure_data_dirs,
+)
 
 API_KEY = api_football_key_principal()
 BASE_URL = "https://v3.football.api-sports.io"
 HEADERS = {"x-apisports-key": API_KEY} if API_KEY else {}
 
-DIRECTORIO = Path("datos/crudos")
-CACHE_DIR = Path("datos/cache_api")
+SCRAPER_NOMBRE = "api_football_live"
+CACHE_DIR = API_FOOTBALL_CACHE_HISTORICO_DIR
 
 
 def temporadas_europeas_desde_2016(hoy: date | None = None) -> list[int]:
@@ -98,8 +105,8 @@ def verificar_requests_restantes() -> int:
         return 100
 
 
-def descargar_fixtures(liga_id: int, temporada: int, cache_path: Path) -> list[dict]:
-    if cache_path.exists():
+def descargar_fixtures(liga_id: int, temporada: int, cache_path, forzar: bool = False) -> list[dict]:
+    if cache_path.exists() and not forzar:
         return json.loads(cache_path.read_text(encoding="utf-8"))
 
     try:
@@ -151,21 +158,62 @@ def fixtures_a_dataframe(fixtures: list[dict], nombre_liga: str) -> pd.DataFrame
     return pd.DataFrame(filas) if filas else pd.DataFrame()
 
 
+def _parse_fecha(valor: str) -> date:
+    try:
+        return date.fromisoformat(valor)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("Usa formato YYYY-MM-DD") from exc
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Descarga API-Football historico/incremental.")
+    parser.add_argument("--desde", type=_parse_fecha, help="Fecha inicial explicita YYYY-MM-DD")
+    parser.add_argument("--hasta", type=_parse_fecha, help="Fecha final explicita YYYY-MM-DD")
+    parser.add_argument("--temporada", type=int, help="Temporada explicita API-Football, ejemplo 2026")
+    parser.add_argument(
+        "--solo-actual",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Por defecto solo consulta el anio incremental actual.",
+    )
+    parser.add_argument("--historico-completo", action="store_true", help="Descarga todo el historico soportado.")
+    parser.add_argument("--forzar", action="store_true", help="Ignora cache local y redescarga.")
+    return parser.parse_args()
+
+
+def _temporadas_objetivo(temporadas: list[int], args: argparse.Namespace) -> list[int]:
+    if args.temporada:
+        return [args.temporada] if args.temporada in temporadas else []
+    if args.desde or args.hasta:
+        desde = args.desde or date(ANIO_INCREMENTAL_ACTUAL, 1, 1)
+        hasta = args.hasta or date.today()
+        return [t for t in temporadas if desde.year <= t <= hasta.year]
+    if args.historico_completo or not args.solo_actual:
+        return temporadas
+    return [ANIO_INCREMENTAL_ACTUAL] if ANIO_INCREMENTAL_ACTUAL in temporadas else []
+
+
 def main() -> None:
+    args = parse_args()
     print("\n" + "⚽ " * 24)
     print("  DESCARGA HISTORICA VIA API-FOOTBALL")
+    print(f"  Scraper: {SCRAPER_NOMBRE}")
     print("⚽ " * 24)
 
     if not API_KEY:
         print("\nAPIFOOTBALL_KEY no configurada en .env. Abortando.\n")
         return
 
-    DIRECTORIO.mkdir(parents=True, exist_ok=True)
+    ensure_data_dirs()
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
     separador("VERIFICANDO CUENTA API")
     restantes = verificar_requests_restantes()
-    total_requests = sum(len(v["temporadas"]) for v in LIGAS_HISTORICAS.values())
+    plan_temporadas = {
+        clave: _temporadas_objetivo(config["temporadas"], args)
+        for clave, config in LIGAS_HISTORICAS.items()
+    }
+    total_requests = sum(len(v) for v in plan_temporadas.values())
 
     print(f"\n  Ligas a descargar: {len(LIGAS_HISTORICAS)}")
     print(f"  Requests necesarios aprox.: {total_requests}")
@@ -182,13 +230,18 @@ def main() -> None:
         separador(config["nombre"])
         frames = []
 
-        for temporada in config["temporadas"]:
+        temporadas = plan_temporadas[clave]
+        if not temporadas:
+            print("  Sin temporadas objetivo para esta ejecucion.")
+            continue
+
+        for temporada in temporadas:
             cache_path = CACHE_DIR / f"{clave}_{temporada}.json"
-            en_cache = cache_path.exists()
+            en_cache = cache_path.exists() and not args.forzar
             origen = "cache" if en_cache else "api"
             print(f"  {temporada} [{origen}] ... ", end="", flush=True)
 
-            fixtures = descargar_fixtures(config["id"], temporada, cache_path)
+            fixtures = descargar_fixtures(config["id"], temporada, cache_path, args.forzar)
             print(f"{len(fixtures)} partidos")
 
             if not en_cache:
@@ -204,7 +257,10 @@ def main() -> None:
             continue
 
         df_liga = pd.concat(frames, ignore_index=True)
-        csv_path = DIRECTORIO / f"{clave}_historico.csv"
+        salida_dir = directorio_api_football_temporada(max(temporadas))
+        nombre_csv = f"{clave}_historico.csv" if max(temporadas) <= 2025 else f"{clave}_{max(temporadas)}.csv"
+        csv_path = salida_dir / nombre_csv
+        csv_path.parent.mkdir(parents=True, exist_ok=True)
         df_liga.to_csv(csv_path, index=False, encoding="utf-8")
         resumen.append((config["nombre"], len(df_liga), csv_path))
         print(f"  Guardado: {csv_path.name} ({len(df_liga):,} partidos)")

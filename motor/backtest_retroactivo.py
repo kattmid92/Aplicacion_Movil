@@ -3,10 +3,10 @@
 Backtest retroactivo — alimenta resultados_historico.jsonl con toda la data disponible.
 
 Fuentes:
-  1. datos/crudos/*.csv  — CSVs Football-Data: Premier, La Liga, Serie A, Bundesliga,
+  1. datos/historicos + datos/incremental/*.csv  — CSVs Football-Data: Premier, La Liga, Serie A, Bundesliga,
                            Ligue 1, Eredivisie, Primeira Liga, Pro League Bélgica,
                            Liga1 Perú, Champions, Copa Libertadores, etc.
-  2. datos/cache_api/*.json — Fixtures API-Football: Champions, Europa, Libertadores, etc.
+  2. datos/cache/api_football_historico/*.json — Fixtures API-Football: Champions, Europa, Libertadores, etc.
 
 Para cada partido completado aplica predictor_avanzado (DC-MLE) y guarda el resultado.
 Es idempotente: omite fixture_ids ya presentes en el log (salvo force=True).
@@ -14,14 +14,15 @@ Es idempotente: omite fixture_ids ya presentes en el log (salvo force=True).
 from __future__ import annotations
 
 import csv
+from fnmatch import fnmatch
 import json
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from motor.rutas_datos import iter_cache_api_football, iter_csv_api_football, iter_csv_football_data
+
 ROOT         = Path(__file__).resolve().parent.parent
-CRUDOS_DIR   = ROOT / "datos" / "crudos"
-CACHE_API_DIR= ROOT / "datos" / "cache_api"
 TRACKING_DIR = ROOT / "datos" / "tracking"
 RESULTS_LOG  = TRACKING_DIR / "resultados_historico.jsonl"
 
@@ -87,9 +88,12 @@ def _registro(fid: str, liga: str, fecha: str, home: str, away: str,
     ou = float(pred["over25"])
     bt = float(pred["btts"])
 
-    if gl > gv:   resultado = "1"
-    elif gl == gv: resultado = "x"
-    else:          resultado = "2"
+    if gl > gv:
+        resultado = "1"
+    elif gl == gv:
+        resultado = "x"
+    else:
+        resultado = "2"
 
     goles_total = gl + gv
     over25_real = goles_total > 2.5
@@ -146,8 +150,9 @@ def _procesar_csvs(predecir, ya_existentes: set[str], f_out, ahora: str) -> tupl
 
     for liga, patrones in _CSV_LIGAS.items():
         archivos: list[Path] = []
+        disponibles = iter_csv_football_data() + iter_csv_api_football()
         for patron in patrones:
-            archivos.extend(sorted(CRUDOS_DIR.glob(patron)))
+            archivos.extend(sorted(p for p in disponibles if fnmatch(p.name, patron)))
 
         for archivo in archivos:
             try:
@@ -205,7 +210,7 @@ def _procesar_csvs(predecir, ya_existentes: set[str], f_out, ahora: str) -> tupl
 def _procesar_cache_api(predecir, ya_existentes: set[str], f_out, ahora: str) -> tuple[int, int, int]:
     nuevos = revisados = sin_pred = 0
 
-    for archivo in sorted(CACHE_API_DIR.glob("*.json")):
+    for archivo in iter_cache_api_football():
         stem = archivo.stem
         liga = None
         for prefijo, nombre in _CACHE_API_LIGAS.items():

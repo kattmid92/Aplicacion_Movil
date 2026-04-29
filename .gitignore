@@ -31,6 +31,9 @@ env/
 datos/*.db
 datos/*.pkl
 datos/crudos/*.csv
+datos/historicos/**/*.csv
+datos/incremental/**/*.csv
+datos/incremental/**/*.json
 datos/procesados/*.parquet
 datos/procesados/*.csv
 datos/instantaneas/*.json
@@ -38,6 +41,15 @@ datos/instantaneas/*.pkl
 datos/cache/
 datos/cache_api/
 datos/cache*/
+datos/modelos/*
+datos/reportes/*
+!datos/**/.gitkeep
+!datos/historicos/
+!datos/historicos/**/
+!datos/incremental/
+!datos/incremental/**/
+!datos/modelos/
+!datos/reportes/
 
 # --- Hypothesis ---
 .hypothesis/
@@ -85,3 +97,7 @@ tools/*.exe
 # --- Distribuciones ---
 *.tar.gz
 *.zip
+entregables/*.docx
+
+# --- Pendientes de revisión manual ---
+_archivo_pendiente_revision/

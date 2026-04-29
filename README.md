@@ -75,14 +75,17 @@ Fuentes de datos
 │   └── panel_que_pasaria.py
 ├── pruebas/                      ← pytest + Hypothesis
 ├── datos/
-│   ├── crudos/                   ← CSVs sin procesar  (ignorados en git)
-│   ├── cache/                    ← fixtures JSON      (ignorados en git)
-│   ├── procesados/               ← fixtures CSV       (ignorados en git)
+│   ├── historicos/               ← datos cerrados hasta 2025-12-31
+│   ├── incremental/2026/         ← datos vivos del año actual
+│   ├── cache/                    ← JSON regenerables  (ignorados en git)
+│   ├── procesados/               ← datasets consolidados
+│   ├── modelos/                  ← modelos entrenados pesados
+│   ├── reportes/                 ← backtest, validación, métricas
 │   ├── parametros_dixon_coles.json
 │   ├── parametros_poisson.json
 │   ├── pesos_ensemble.json
-│   ├── xgb_standalone.pkl        ← (ignorado en git)
-│   └── modelo_ht.pkl             ← (ignorado en git)
+│   ├── xgb_standalone.pkl        ← convención legacy, ignorado en git
+│   └── modelo_ht.pkl             ← convención legacy, ignorado en git
 ├── descargar_y_entrenar.py       ← pipeline de entrenamiento completo
 ├── actualizar_fixtures_restantes.py  ← scraper + predicciones diarias
 ├── config.yaml                   ← parámetros centralizados

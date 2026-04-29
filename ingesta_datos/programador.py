@@ -11,7 +11,7 @@ Responsabilidades:
 Uso desde línea de comandos:
     python -m ingesta_datos.programador --escanear
     python -m ingesta_datos.programador --procesar-todo
-    python -m ingesta_datos.programador --archivo datos/crudos/E0_2425.csv
+    python -m ingesta_datos.programador --archivo datos/incremental/2026/football_data/E0_2526.csv
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ import argparse
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import List, Optional
+from typing import List
 
 import pandas as pd
 from loguru import logger
@@ -435,7 +435,9 @@ class ProgramadorTareas:
             config: Diccionario de configuración del sistema
         """
         cfg_etl = config.get("etl", config)
-        self.directorio_crudos = cfg_etl.get("directorio_crudos", "datos/crudos")
+        self.directorio_crudos = cfg_etl.get(
+            "directorio_crudos", "datos/incremental/2026/football_data"
+        )
         self.verificar_hash = cfg_etl.get("verificar_hash", True)
         self._config = config
 
@@ -561,7 +563,7 @@ def _main() -> None:
         with open(args.config, encoding="utf-8") as f:
             config = yaml.safe_load(f)
     except Exception:
-        config = {"etl": {"directorio_crudos": "datos/crudos", "verificar_hash": True}}
+        config = {"etl": {"directorio_crudos": "datos/incremental/2026/football_data", "verificar_hash": True}}
 
     if args.directorio:
         config.setdefault("etl", {})["directorio_crudos"] = args.directorio
@@ -585,7 +587,9 @@ def _main() -> None:
             if usar_db:
                 pendientes = programador.escanear(sesion)
             else:
-                directorio = config.get("etl", {}).get("directorio_crudos", "datos/crudos")
+                directorio = config.get("etl", {}).get(
+                    "directorio_crudos", "datos/incremental/2026/football_data"
+                )
                 pendientes = list(Path(directorio).glob("**/*.csv"))
 
             print(f"\nArchivos CSV pendientes de procesar ({len(pendientes)}):")

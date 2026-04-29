@@ -41,9 +41,12 @@ Actualizado: 2026-04-29
 │   ├── understat.py              ← xG Understat scraper
 │   └── fbref.py                  ← xG FBref scraper
 ├── datos/
-│   ├── crudos/                   ← CSVs E0_*.csv, SP1_*.csv, etc.
-│   ├── cache/                    ← fixtures_restantes.json
-│   ├── procesados/               ← fixtures_restantes.csv
+│   ├── historicos/               ← datos cerrados hasta 2025-12-31
+│   ├── incremental/2026/         ← datos vivos del año actual
+│   ├── cache/                    ← cache temporal regenerable
+│   ├── procesados/               ← datasets consolidados
+│   ├── modelos/                  ← modelos entrenados pesados
+│   ├── reportes/                 ← backtest, validación, métricas
 │   ├── parametros_dixon_coles.json
 │   ├── parametros_poisson.json
 │   ├── modelo_ht.pkl             ← tabla HT→FT entrenada

@@ -9,8 +9,77 @@ base_datos:
   pool_size: 10
   max_overflow: 5
 
+datos:
+  anio_historico_congelado: 2025
+  anio_incremental_actual: 2026
+  default_desde: '2026-01-01'
+  rutas:
+    historicos: 'datos/historicos'
+    incremental: 'datos/incremental'
+    cache: 'datos/cache'
+    procesados: 'datos/procesados'
+    modelos: 'datos/modelos'
+    reportes: 'datos/reportes'
+  deduplicacion:
+    clave_canonica: ['fecha', 'liga', 'local', 'visitante', 'fuente']
+    normalizar_equipos: true
+    desempate: ['campos_completos', 'prioridad_fuente']
+
+competiciones:
+  prioridad_producto:
+    top_europa:
+      - 'Premier League'
+      - 'La Liga'
+      - 'Serie A'
+      - 'Bundesliga'
+      - 'Ligue 1'
+      - 'Champions League'
+      - 'Europa League'
+    peru_sudamerica:
+      - 'Liga 1 Peru'
+      - 'Copa Libertadores'
+      - 'Copa Sudamericana'
+    secundarias:
+      - 'Primeira Liga'
+      - 'Eredivisie'
+      - 'Jupiler Pro League'
+      - 'MLS'
+      - 'Liga MX'
+      - 'Brasileirao'
+
+scrapers:
+  football_data_historico:
+    activo: true
+    estado: 'activo'
+    default_solo_actual: true
+    fuente: 'football-data.co.uk'
+  espn_fixtures:
+    activo: true
+    estado: 'activo'
+    default_solo_actual: true
+    fuente: 'ESPN Site API'
+  espn_tablas:
+    activo: true
+    estado: 'activo'
+    fuente: 'ESPN Site API'
+  api_football_live:
+    activo: true
+    estado: 'fallback'
+    default_solo_actual: true
+    fuente: 'API-Football'
+  fbref_xg:
+    activo: true
+    estado: 'fallback'
+    default_solo_actual: true
+    fuente: 'FBref'
+  understat_xg:
+    activo: true
+    estado: 'activo'
+    default_solo_actual: true
+    fuente: 'Understat'
+
 etl:
-  directorio_crudos: 'datos/crudos'
+  directorio_crudos: 'datos/incremental/2026/football_data'
   verificar_hash: true
   percentil_atipico: 99
 

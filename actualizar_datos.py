@@ -15,12 +15,19 @@ import subprocess
 import sys
 import time
 from datetime import date, timedelta
-from pathlib import Path
 
 import httpx
 import pandas as pd
 
 from motor.credenciales import api_football_key_principal
+from motor.rutas_datos import (
+    API_FOOTBALL_CACHE_HISTORICO_DIR,
+    directorio_api_football_temporada,
+    directorio_football_data_temporada,
+    ensure_data_dirs,
+    iter_csv_api_football,
+    iter_csv_football_data,
+)
 
 try:
     if hasattr(sys.stdout, "reconfigure"):
@@ -33,8 +40,7 @@ except Exception:
 API_KEY = api_football_key_principal()
 BASE_URL = "https://v3.football.api-sports.io"
 HEADERS = {"x-apisports-key": API_KEY} if API_KEY else {}
-DIR_CRUDOS = Path("datos/crudos")
-DIR_CACHE = Path("datos/cache_api")
+DIR_CACHE = API_FOOTBALL_CACHE_HISTORICO_DIR
 HOY = date.today()
 API_ENABLED = str(os.getenv("APIFOOTBALL_ENABLED", "1")).strip().lower() in (
     "1",
@@ -132,7 +138,7 @@ def _fechas_partidos_completados(df: pd.DataFrame, col_fecha: str) -> pd.Series:
 
 
 def ultima_fecha_csv(codigo: str) -> date | None:
-    archivos = sorted(DIR_CRUDOS.glob(f"{codigo}_*.csv"))
+    archivos = sorted(p for p in iter_csv_football_data() if p.name.startswith(f"{codigo}_"))
     if not archivos:
         return None
     df = pd.read_csv(archivos[-1], dtype=str, on_bad_lines="skip")
@@ -146,9 +152,14 @@ def ultima_fecha_csv(codigo: str) -> date | None:
 
 
 def ultima_fecha_historico_api(clave: str) -> date | None:
-    archivo = DIR_CRUDOS / f"{clave}_historico.csv"
-    if not archivo.exists():
+    archivos = [
+        p
+        for p in iter_csv_api_football()
+        if p.name == f"{clave}_historico.csv" or p.name.startswith(f"{clave}_")
+    ]
+    if not archivos:
         return None
+    archivo = sorted(archivos)[-1]
     df = pd.read_csv(archivo, dtype=str)
     fechas = pd.to_datetime(df.get("fecha_utc", pd.Series(dtype="object")), errors="coerce").dropna()
     if fechas.empty:
@@ -156,9 +167,9 @@ def ultima_fecha_historico_api(clave: str) -> date | None:
     return fechas.max().date()
 
 
-def actualizar_csv(fecha_corte: date) -> int:
+def actualizar_csv(fecha_corte: date, temporada_override: str | None = None, forzar: bool = False) -> int:
     sep("FASE 1 - ACTUALIZANDO LIGAS CSV")
-    temporada = temporada_actual_csv(fecha_corte)
+    temporada = temporada_override or temporada_actual_csv(fecha_corte)
     print(f"  Temporada actual CSV: {temporada}")
 
     nuevos_total = 0
@@ -167,17 +178,18 @@ def actualizar_csv(fecha_corte: date) -> int:
         print(f"\n  {nombre}")
         print(f"     Ultimo dato local: {ultima or 'ninguno'}")
 
-        if ultima and ultima >= fecha_corte:
+        if ultima and ultima >= fecha_corte and not forzar:
             print("     OK - ya esta al dia")
             continue
 
         url = f"https://www.football-data.co.uk/mmz4281/{temporada}/{codigo}.csv"
-        destino = DIR_CRUDOS / f"{codigo}_{temporada}.csv"
+        destino = directorio_football_data_temporada(temporada) / f"{codigo}_{temporada}.csv"
         print(f"     Descargando {url}...")
 
         try:
             import urllib.request
 
+            destino.parent.mkdir(parents=True, exist_ok=True)
             urllib.request.urlretrieve(url, destino)
             df_nuevo = pd.read_csv(destino, dtype=str, on_bad_lines="skip")
             col_fecha = next((c for c in df_nuevo.columns if c.lower() in ("date", "fecha_utc")), None)
@@ -216,7 +228,11 @@ def _requests_restantes() -> int:
         return 50
 
 
-def actualizar_api(fecha_corte: date) -> tuple[int, list[str]]:
+def actualizar_api(
+    fecha_corte: date,
+    temporada_override: int | None = None,
+    forzar: bool = False,
+) -> tuple[int, list[str]]:
     sep("FASE 2 - ACTUALIZANDO LIGAS API")
 
     if not API_ENABLED:
@@ -239,7 +255,7 @@ def actualizar_api(fecha_corte: date) -> tuple[int, list[str]]:
 
     for clave, config in LIGAS_API.items():
         ultima = ultima_fecha_historico_api(clave)
-        temporada = temporada_actual_api(config["modo_temporada"], fecha_corte)
+        temporada = temporada_override or temporada_actual_api(config["modo_temporada"], fecha_corte)
         inicio_temporada = inicio_temporada_api(config["modo_temporada"], temporada)
         desde_fecha = max((ultima + timedelta(days=1)) if ultima else inicio_temporada, inicio_temporada)
 
@@ -253,7 +269,7 @@ def actualizar_api(fecha_corte: date) -> tuple[int, list[str]]:
             )
             bloqueadas.append(config["nombre"])
             continue
-        if ultima and ultima >= fecha_corte:
+        if ultima and ultima >= fecha_corte and not forzar:
             print("     OK - ya esta al dia")
             continue
         if desde_fecha > fecha_corte:
@@ -320,7 +336,10 @@ def actualizar_api(fecha_corte: date) -> tuple[int, list[str]]:
                 print("     Sin filas utilizables")
                 continue
 
-            archivo_hist = DIR_CRUDOS / f"{clave}_historico.csv"
+            salida_dir = directorio_api_football_temporada(temporada)
+            nombre_csv = f"{clave}_historico.csv" if temporada <= 2025 else f"{clave}_{temporada}.csv"
+            archivo_hist = salida_dir / nombre_csv
+            archivo_hist.parent.mkdir(parents=True, exist_ok=True)
             df_nuevos = pd.DataFrame(nuevas)
             if archivo_hist.exists():
                 df_hist = pd.read_csv(archivo_hist)
@@ -363,6 +382,16 @@ def main() -> None:
     parser.add_argument("--solo-csv", action="store_true", help="Solo actualizar ligas CSV")
     parser.add_argument("--solo-api", action="store_true", help="Solo actualizar ligas API")
     parser.add_argument("--no-entrenar", action="store_true", help="No re-entrenar modelos")
+    parser.add_argument("--desde", help="Fecha inicial explicita YYYY-MM-DD")
+    parser.add_argument("--hasta", help="Alias de --fecha-corte en formato YYYY-MM-DD")
+    parser.add_argument("--temporada", help="Temporada explicita: 2526 para CSV o 2026 para API")
+    parser.add_argument(
+        "--solo-actual",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Por defecto opera sobre el incremental vigente.",
+    )
+    parser.add_argument("--forzar", action="store_true", help="Actualiza aunque el archivo local parezca al dia")
     parser.add_argument(
         "--fecha-corte",
         default=HOY.isoformat(),
@@ -371,7 +400,7 @@ def main() -> None:
     args = parser.parse_args()
 
     try:
-        fecha_corte = date.fromisoformat(args.fecha_corte)
+        fecha_corte = date.fromisoformat(args.hasta or args.fecha_corte)
     except ValueError:
         raise SystemExit("fecha-corte invalida. Usa YYYY-MM-DD")
 
@@ -380,16 +409,19 @@ def main() -> None:
     print(f"  Descargando partidos hasta: {fecha_corte}")
     print("⚽ " * 24)
 
-    DIR_CRUDOS.mkdir(parents=True, exist_ok=True)
+    ensure_data_dirs()
 
     nuevos_csv = 0
     nuevos_api = 0
     bloqueadas_api: list[str] = []
 
+    temporada_csv = args.temporada if args.temporada and len(args.temporada) == 4 else None
+    temporada_api = int(args.temporada) if args.temporada and args.temporada.isdigit() and len(args.temporada) == 4 and args.temporada.startswith("20") else None
+
     if not args.solo_api:
-        nuevos_csv = actualizar_csv(fecha_corte)
+        nuevos_csv = actualizar_csv(fecha_corte, temporada_csv, args.forzar)
     if not args.solo_csv:
-        nuevos_api, bloqueadas_api = actualizar_api(fecha_corte)
+        nuevos_api, bloqueadas_api = actualizar_api(fecha_corte, temporada_api, args.forzar)
 
     total_nuevos = nuevos_csv + nuevos_api
 

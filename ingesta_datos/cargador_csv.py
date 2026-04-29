@@ -280,7 +280,9 @@ class CargadorCSV:
             config: Diccionario de configuración (usa sección 'etl')
         """
         cfg_etl = config.get("etl", config)
-        self.directorio_crudos = Path(cfg_etl.get("directorio_crudos", "datos/crudos"))
+        self.directorio_crudos = Path(
+            cfg_etl.get("directorio_crudos", "datos/incremental/2026/football_data")
+        )
         self.verificar_hash = cfg_etl.get("verificar_hash", True)
         self.percentil_atipico = cfg_etl.get("percentil_atipico", 99)
 
