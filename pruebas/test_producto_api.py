@@ -20,6 +20,8 @@ def test_auth_planes_y_limites_por_plan(tmp_path, monkeypatch):
     with TestClient(main.app) as client:
         planes = client.get("/planes")
         assert planes.status_code == 200
+        assert planes.json()["modelo_comercial"] == "beta abierta con acceso completo"
+        assert planes.json()["pagos_activos"] is False
         assert planes.json()["planes"]["freemium"]["dias_futuro"] == 7
         assert planes.json()["planes"]["pro"]["dias_futuro"] == 30
 
@@ -50,7 +52,8 @@ def test_auth_planes_y_limites_por_plan(tmp_path, monkeypatch):
         )
         assert registro.status_code == 200
         usuario = registro.json()["usuario"]
-        assert usuario["plan_activo"] == "freemium"
+        assert usuario["rol"] == "freemium"
+        assert usuario["plan_activo"] == "pro"
 
         login = client.post(
             "/auth/login",
@@ -61,10 +64,10 @@ def test_auth_planes_y_limites_por_plan(tmp_path, monkeypatch):
 
         me = client.get("/me", headers=_auth(user_token))
         assert me.status_code == 200
-        assert me.json()["usuario"]["plan_activo"] == "freemium"
+        assert me.json()["usuario"]["plan_activo"] == "pro"
 
-        bloqueado_freemium = client.get("/partidos/proximos?dias=30")
-        assert bloqueado_freemium.status_code == 403
+        abierto_beta = client.get("/partidos/proximos?dias=30")
+        assert abierto_beta.status_code != 403
 
         upgrade = client.patch(
             f"/admin/usuarios/{usuario['id']}/plan",

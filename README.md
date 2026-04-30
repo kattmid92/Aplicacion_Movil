@@ -67,11 +67,18 @@ NEXT_PUBLIC_API_URL=http://localhost:8000
 BACKEND_URL=http://backend:8000
 NEXTAUTH_URL=http://localhost:3000
 NEXTAUTH_SECRET=
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
 NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY=
 MERCADOPAGO_ACCESS_TOKEN=
 ```
+
+## Beta, usuarios y pagos
+
+- El registro es solo con email/password; no hay login directo con Google.
+- En local los usuarios se guardan en `datos/base_datos.db`.
+- En produccion se guardan en la base definida por `DATABASE_URL` o `FUTBOLIA_DATABASE_URL`.
+- Durante la beta `producto.beta.acceso_total=true`: todos los usuarios normales ven funciones completas.
+- El admin queda separado y se crea con `POST /auth/bootstrap-admin`.
+- Los pagos estan preparados con Mercado Pago, pero desactivados por `producto.pagos.activo=false`.
 
 ## Datos y scrapers
 

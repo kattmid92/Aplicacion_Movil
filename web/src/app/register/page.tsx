@@ -11,7 +11,7 @@ export default function RegisterPage() {
           <span className="font-bold text-white">FutbolIA</span>
         </Link>
         <h1 className="text-2xl font-bold text-white">Crear cuenta</h1>
-        <p className="mt-2 text-sm text-slate-400">Plan FREE para comenzar y upgrade PRO cuando quieras.</p>
+        <p className="mt-2 text-sm text-slate-400">Registro beta con email y acceso completo sin pago.</p>
         <div className="mt-6">
           <RegisterForm />
         </div>

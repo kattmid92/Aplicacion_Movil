@@ -10,7 +10,7 @@ export default function Home() {
       <section className="mx-auto grid min-h-[88vh] max-w-7xl grid-cols-1 gap-10 px-4 py-10 lg:grid-cols-[1fr_520px] lg:items-center lg:px-8">
         <div>
           <div className="mb-5 inline-flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
-            <ShieldCheck className="h-4 w-4" /> 22 capas · 59.5% accuracy · Peru-first
+            <ShieldCheck className="h-4 w-4" /> 22 capas | 59.5% accuracy | Peru-first
           </div>
           <h1 className="max-w-4xl text-5xl font-black leading-tight text-white lg:text-7xl">FutbolIA</h1>
           <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-300">
@@ -18,7 +18,7 @@ export default function Home() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button href="/dashboard"><ArrowRight className="h-4 w-4" /> Ver partidos de hoy</Button>
-            <Button href="/register" variant="secondary">Empezar gratis</Button>
+            <Button href="/register" variant="secondary">Crear cuenta</Button>
           </div>
           <div className="mt-10 grid max-w-2xl grid-cols-3 gap-3">
             {[
@@ -43,7 +43,7 @@ export default function Home() {
           {[
             [BarChart3, "Analizamos 30+ variables por partido", "Forma, ELO, H2H, fatiga, mercado, clima y xG."],
             [Brain, "Modelos combinados", "Dixon-Coles, Poisson bivariado, XGBoost y calibracion por liga."],
-            [LineChart, "Value picks PRO", "EV positivo cuando tu cuota estimada supera al mercado."],
+            [LineChart, "Value picks beta", "EV positivo cuando tu cuota estimada supera al mercado."],
           ].map(([Icon, title, body]) => (
             <Card key={title as string} className="p-5">
               <Icon className="mb-4 h-6 w-6 text-emerald-400" />
@@ -55,17 +55,17 @@ export default function Home() {
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-14 lg:px-8">
-        <h2 className="text-2xl font-bold text-white">Planes</h2>
+        <h2 className="text-2xl font-bold text-white">Beta privada</h2>
         <div className="mt-5 grid gap-4 md:grid-cols-2">
           <Card className="p-6">
-            <h3 className="text-xl font-bold">FREE</h3>
-            <p className="mt-2 text-slate-400">Prediccion 1X2 basica, tablas y hasta 3 detalles diarios.</p>
-            <Button href="/register" variant="secondary" className="mt-5">Empezar gratis</Button>
+            <h3 className="text-xl font-bold">Acceso de prueba</h3>
+            <p className="mt-2 text-slate-400">Registro con email, sin Google directo y sin cobro durante la beta.</p>
+            <Button href="/register" variant="secondary" className="mt-5">Crear cuenta</Button>
           </Card>
           <Card className="border-emerald-500/40 p-6">
-            <h3 className="text-xl font-bold">PRO · S/ 29.90/mes</h3>
-            <p className="mt-2 text-slate-400">Value picks, marcador exacto, in-play, cuotas propias, riesgo detallado y export CSV.</p>
-            <Button href="/dashboard/value-picks" className="mt-5">Upgrade a PRO</Button>
+            <h3 className="text-xl font-bold">Funciones completas</h3>
+            <p className="mt-2 text-slate-400">Value picks, marcador exacto, in-play, cuotas propias y riesgo detallado abiertos para testers.</p>
+            <Button href="/dashboard/value-picks" className="mt-5">Ver value picks</Button>
           </Card>
         </div>
         <p className="mt-8 text-xs text-slate-500">Las predicciones son informacion estadistica. No garantizan resultados ni constituyen consejo financiero.</p>

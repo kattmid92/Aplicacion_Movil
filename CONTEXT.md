@@ -10,6 +10,7 @@ Proyecto limpio orientado a producto web:
 - Frontend: `web/` con Next.js 14, Tailwind, NextAuth, dashboard y pantallas PRO/admin.
 - Datos: historico congelado en `datos/historico_cerrado/` e incremental vivo en `datos/incremental/2026/`.
 - Streamlit, interfaz legacy y mobile fueron retirados.
+- Beta: registro solo email/password, acceso completo para testers y pagos desactivados hasta validar demanda.
 
 ## Prioridad de ligas
 
@@ -56,6 +57,16 @@ Eliminado:
 - `datos/incremental/2026/`: destino por defecto de descargas 2026.
 - Deduplicacion canonica: `fecha`, `liga`, `local`, `visitante`, `fuente`.
 - Si hay duplicados, se conserva el registro mas completo o la fuente prioritaria.
+
+## Usuarios y beta
+
+- Registro publico: email/password.
+- Sin OAuth Google.
+- Local: usuarios en `datos/base_datos.db`.
+- Produccion: usuarios en la base configurada por `DATABASE_URL` o `FUTBOLIA_DATABASE_URL`.
+- Testers normales: acceso efectivo `pro` por `producto.beta.acceso_total=true`.
+- Admin: solo rol `admin`; protegido en frontend y backend.
+- Pagos: endpoints y webhook quedan preparados, pero no visibles ni activos mientras `producto.pagos.activo=false`.
 
 ## Comandos
 

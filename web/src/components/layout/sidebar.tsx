@@ -9,10 +9,15 @@ const items: Array<[LucideIcon, string, string]> = [
   [Zap, "Value Picks", "/dashboard/value-picks"],
   [Activity, "En vivo", "/dashboard/en-vivo"],
   [Gauge, "Historico", "/dashboard/historico"],
+];
+
+const adminItems: Array<[LucideIcon, string, string]> = [
   [Shield, "Admin", "/dashboard/admin"],
 ];
 
-export function Sidebar() {
+export function Sidebar({ showAdmin = false }: { showAdmin?: boolean }) {
+  const visibleItems = showAdmin ? [...items, ...adminItems] : items;
+
   return (
     <aside className="hidden w-64 border-r border-slate-800 bg-slate-950 px-4 py-5 lg:block">
       <Link href="/" className="mb-8 flex items-center gap-3">
@@ -23,7 +28,7 @@ export function Sidebar() {
         </div>
       </Link>
       <nav className="space-y-1">
-        {items.map(([Icon, label, href]) => (
+        {visibleItems.map(([Icon, label, href]) => (
           <Link key={href} href={href} className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-slate-300 hover:bg-slate-900 hover:text-white">
             <Icon className="h-4 w-4" />
             {label}

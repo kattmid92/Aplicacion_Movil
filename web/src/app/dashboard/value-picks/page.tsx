@@ -2,7 +2,6 @@ import { TrendingUp } from "lucide-react";
 import { getUpcomingMatches } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { SubscribeButton } from "@/components/billing/subscribe-button";
 
 export default async function ValuePicksPage() {
   const upcoming = await getUpcomingMatches();
@@ -14,10 +13,9 @@ export default async function ValuePicksPage() {
     <div className="space-y-4">
       <Card className="flex flex-col gap-3 p-5 md:flex-row md:items-center md:justify-between">
         <div>
-          <h2 className="text-xl font-bold text-white">Value picks PRO</h2>
-          <p className="mt-1 text-sm text-slate-400">Filtro por EV positivo, confianza y ligas priorizadas.</p>
+          <h2 className="text-xl font-bold text-white">Value picks beta</h2>
+          <p className="mt-1 text-sm text-slate-400">Acceso completo durante la prueba. Los pagos quedan preparados para activarse despues.</p>
         </div>
-        <SubscribeButton />
       </Card>
       <div className="grid gap-3">
         {picks.map((match) => (

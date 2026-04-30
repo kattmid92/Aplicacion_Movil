@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Card } from "@/components/ui/card";
 
 const links = [
-  ["Usuarios", "/dashboard/admin/usuarios", "Roles FREE, PRO y admin"],
+  ["Usuarios", "/dashboard/admin/usuarios", "Beta, roles y administradores"],
   ["Scrapers", "/dashboard/admin/scrapers", "Estado de fuentes y frecuencia"],
   ["Modelo", "/dashboard/admin/modelo", "Metricas, backtest y reentreno"],
 ];

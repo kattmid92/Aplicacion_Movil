@@ -6,7 +6,7 @@ export function Header({ title }: { title: string }) {
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-lg font-bold text-white">{title}</h1>
         <div className="flex items-center gap-2">
-          <Button href="/dashboard/value-picks" variant="secondary">PRO</Button>
+          <Button href="/dashboard/value-picks" variant="secondary">Value picks</Button>
           <Button href="/login">Entrar</Button>
         </div>
       </div>

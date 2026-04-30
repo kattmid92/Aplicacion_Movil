@@ -111,6 +111,21 @@ def _producto_config() -> dict:
     return _cargar_config().get("producto", {})
 
 
+def _beta_config() -> dict:
+    beta = _producto_config().get("beta", {})
+    return beta if isinstance(beta, dict) else {}
+
+
+def _pagos_config() -> dict:
+    pagos = _producto_config().get("pagos", {})
+    return pagos if isinstance(pagos, dict) else {}
+
+
+def _beta_acceso_total() -> bool:
+    beta = _beta_config()
+    return bool(beta.get("activo", False) and beta.get("acceso_total", False))
+
+
 @lru_cache(maxsize=1)
 def _fabrica_sesion():
     from motor.base_datos import crear_todas_tablas, obtener_motor, obtener_sesion
@@ -247,10 +262,12 @@ def _suscripcion_pro_activa(usuario):
 
 
 def _plan_usuario(usuario) -> str:
+    if usuario is not None and usuario.rol == "admin":
+        return "admin"
+    if _beta_acceso_total():
+        return str(_beta_config().get("plan_publico", "pro"))
     if usuario is None:
         return "freemium"
-    if usuario.rol == "admin":
-        return "admin"
     if usuario.rol == "pro" and _suscripcion_pro_activa(usuario):
         return "pro"
     return "freemium"
@@ -376,9 +393,10 @@ def _requiere_admin(usuario) -> None:
 @app.get("/", response_class=JSONResponse)
 async def raiz():
     return {
-        "sistema": "Sistema Probabilistico de Futbol v4.0",
+        "sistema": "FutbolIA",
         "estado": "activo",
         "version": "4.0.0",
+        "modo": "beta_abierta" if _beta_acceso_total() else "produccion",
         "timestamp": _ahora_utc().isoformat(),
         "endpoints": [
             "/salud",
@@ -419,8 +437,11 @@ async def health_check():
 @app.get("/api/v1/planes", response_class=JSONResponse)
 @app.get("/planes", response_class=JSONResponse)
 async def planes_producto():
+    pagos = _pagos_config()
     return {
-        "modelo_comercial": "freemium + pro mensual + admin",
+        "modelo_comercial": "beta abierta con acceso completo" if _beta_acceso_total() else "freemium + pro mensual + admin",
+        "pagos_activos": bool(pagos.get("activo", False)),
+        "registro": "email_password",
         "planes": {
             plan: _acceso_plan(plan)
             for plan in ("freemium", "pro", "admin")
@@ -480,6 +501,7 @@ async def login_usuario(payload: LoginInput, sesion=Depends(_sesion_db)):
     }
 
 
+@app.post("/api/v1/auth/bootstrap-admin", response_class=JSONResponse)
 @app.post("/auth/bootstrap-admin", response_class=JSONResponse)
 async def bootstrap_admin(payload: BootstrapAdminInput, sesion=Depends(_sesion_db)):
     from motor.base_datos import Suscripcion, Usuario
@@ -994,6 +1016,13 @@ async def crear_suscripcion(
     payload: SubscriptionCreateInput,
     usuario=Depends(usuario_actual),
 ):
+    pagos = _pagos_config()
+    if not bool(pagos.get("activo", False)):
+        return {
+            "estado": "pagos_desactivados_beta",
+            "plan": payload.plan,
+            "mensaje": "Los pagos estan desactivados durante la beta. Todos los usuarios registrados tienen acceso completo.",
+        }
     precios = {
         "monthly": {"amount": 29.90, "title": "FutbolIA PRO mensual"},
         "yearly": {"amount": 249.90, "title": "FutbolIA PRO anual"},

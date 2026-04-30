@@ -178,12 +178,23 @@ alertas:
   telegram_chat_id: ''
 
 producto:
+  beta:
+    activo: true
+    acceso_total: true
+    plan_publico: 'pro'
+    nota: 'Durante la beta todos los usuarios registrados ven funciones PRO sin pago.'
+  pagos:
+    activo: false
+    proveedor: 'mercadopago'
+    estado: 'preparado'
   auth:
     token_expira_horas: 720
     secreto_env: 'FUTBOLIA_SECRET_KEY'
     bootstrap_key_env: 'FUTBOLIA_BOOTSTRAP_KEY'
     admin_email: 'admin@futbolia.local'
     admin_password_env: 'FUTBOLIA_ADMIN_PASSWORD'
+    registro_solo_email: true
+    oauth_google: false
   planes:
     freemium:
       dias_futuro: 7

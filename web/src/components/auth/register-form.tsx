@@ -2,6 +2,7 @@
 
 import type { FormEvent } from "react";
 import { useState } from "react";
+import { signIn } from "next-auth/react";
 import { API_URL } from "@/lib/api";
 
 export function RegisterForm() {
@@ -9,17 +10,23 @@ export function RegisterForm() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
+    const email = String(formData.get("email") || "");
+    const password = String(formData.get("password") || "");
     const payload = {
       nombre: formData.get("name"),
-      email: formData.get("email"),
-      password: formData.get("password"),
+      email,
+      password,
     };
     const response = await fetch(`${API_URL}/api/v1/auth/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    setMessage(response.ok ? "Cuenta creada. Ya puedes entrar." : "No se pudo crear la cuenta.");
+    if (response.ok) {
+      await signIn("credentials", { email, password, callbackUrl: "/dashboard" });
+      return;
+    }
+    setMessage("No se pudo crear la cuenta.");
   }
   return (
     <form onSubmit={submit} className="space-y-3">

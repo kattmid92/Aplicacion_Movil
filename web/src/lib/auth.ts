@@ -1,15 +1,10 @@
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
-import GoogleProvider from "next-auth/providers/google";
 import { SERVER_API_URL } from "./api";
 
 export const authOptions: NextAuthOptions = {
   session: { strategy: "jwt" },
   providers: [
-    GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID || "missing-google-client-id",
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET || "missing-google-client-secret",
-    }),
     CredentialsProvider({
       name: "Email",
       credentials: {
@@ -29,7 +24,8 @@ export const authOptions: NextAuthOptions = {
           id: String(data.usuario.id),
           email: data.usuario.email,
           name: data.usuario.nombre || data.usuario.email,
-          role: data.usuario.rol === "freemium" ? "free" : data.usuario.rol,
+          role: data.usuario.rol,
+          planActivo: data.usuario.plan_activo,
           accessToken: data.access_token,
         } as any;
       },
@@ -39,12 +35,14 @@ export const authOptions: NextAuthOptions = {
     async jwt({ token, user }) {
       if (user) {
         token.role = (user as any).role || "free";
+        token.planActivo = (user as any).planActivo || "pro";
         token.accessToken = (user as any).accessToken;
       }
       return token;
     },
     async session({ session, token }) {
       (session.user as any).role = token.role || "free";
+      (session.user as any).planActivo = token.planActivo || "pro";
       (session as any).accessToken = token.accessToken;
       return session;
     },
