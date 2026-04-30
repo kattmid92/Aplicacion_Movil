@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-Tabla de posiciones desde ESPN API (gratuita, no oficial).
-Descarga la clasificación actual de cada liga para calcular
-el factor de motivación (posición alta/baja afecta rendimiento).
-
-Endpoint: https://site.api.espn.com/apis/v2/sports/soccer/{liga_code}/standings
+SCRAPER: ESPN Tabla de Posiciones
+Datos: posicion, puntos, PJ, PG, PE, PP, GF, GC y diferencia.
+Fuente: ESPN API, site.api.espn.com.
+Frecuencia: diaria o antes de cada jornada.
+Ligas: 18 ligas, incluyendo Liga 1 Peru, Libertadores y Sudamericana.
+Output: datos/cache/tabla/tabla_{liga}.json.
+Estado: activo.
 """
 from __future__ import annotations
 import json

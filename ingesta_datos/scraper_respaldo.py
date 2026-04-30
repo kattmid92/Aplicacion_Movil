@@ -3,7 +3,7 @@ Scraper de respaldo del Sistema Probabilístico de Fútbol v3.0.
 
 Responsabilidades:
 - Descargar CSVs históricos de football-data.co.uk vía HTTP (sin coste, sin autenticación)
-- Guardar archivos en datos/historicos/ o datos/incremental/2026/ con nombre estándar <codigo_liga>_<temporada>.csv
+- Guardar archivos en datos/historico_cerrado/ o datos/incremental/2026/ con nombre estándar <codigo_liga>_<temporada>.csv
 - Respetar rate limiting con pausa configurable entre descargas
 - Verificar integridad del CSV descargado (tamaño mínimo y columnas obligatorias)
 - CLI: --liga, --temporada, --todas-las-ligas
@@ -91,7 +91,7 @@ def descargar_datos_futbol(
 
     Construye la URL estándar, descarga el archivo con urllib.request (sin
     dependencias externas), verifica la integridad básica y lo guarda en
-    datos/historicos/football_data/ o datos/incremental/2026/football_data/.
+    datos/historico_cerrado/football_data/ o datos/incremental/2026/football_data/.
 
     Parámetros:
         codigo_liga: Código de liga de football-data.co.uk (ej: 'E0', 'SP1')

@@ -39,7 +39,7 @@ def _ruta_config(clave: str, default: str) -> Path:
     return path if path.is_absolute() else ROOT / path
 
 
-HISTORICOS_DIR = _ruta_config("historicos", "datos/historicos")
+HISTORICOS_DIR = _ruta_config("historicos", "datos/historico_cerrado")
 FOOTBALL_DATA_HISTORICO_DIR = HISTORICOS_DIR / "football_data"
 API_FOOTBALL_HISTORICO_DIR = HISTORICOS_DIR / "api_football"
 INCREMENTAL_DIR = _ruta_config("incremental", "datos/incremental")

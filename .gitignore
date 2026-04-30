@@ -31,7 +31,7 @@ env/
 datos/*.db
 datos/*.pkl
 datos/crudos/*.csv
-datos/historicos/**/*.csv
+datos/historico_cerrado/**/*.csv
 datos/incremental/**/*.csv
 datos/incremental/**/*.json
 datos/procesados/*.parquet
@@ -44,8 +44,8 @@ datos/cache*/
 datos/modelos/*
 datos/reportes/*
 !datos/**/.gitkeep
-!datos/historicos/
-!datos/historicos/**/
+!datos/historico_cerrado/
+!datos/historico_cerrado/**/
 !datos/incremental/
 !datos/incremental/**/
 !datos/modelos/
@@ -59,6 +59,11 @@ logs/
 datos/registros/*.log
 *.log
 
+# --- Debug temporal ---
+_*.py
+_*.bat
+*.docx
+
 # --- Configuración local ---
 .env
 config.local.yaml
@@ -66,6 +71,7 @@ config.local.yaml
 # --- IDEs ---
 .idea/
 .vscode/
+.claude/
 *.swp
 *.swo
 *~
@@ -98,6 +104,8 @@ tools/*.exe
 *.tar.gz
 *.zip
 entregables/*.docx
+entregables/
+mobile/
 
 # --- Pendientes de revisión manual ---
 _archivo_pendiente_revision/

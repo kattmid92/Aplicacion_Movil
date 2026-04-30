@@ -12,6 +12,7 @@ Responsabilidades:
 from __future__ import annotations
 
 import hashlib
+from io import BytesIO
 from pathlib import Path
 from typing import Optional
 
@@ -132,6 +133,56 @@ def cargar_csv_con_hash(ruta: str) -> tuple[pd.DataFrame, str]:
     hash_archivo = calcular_hash_archivo(ruta)
     df = cargar_csv(ruta)
     return df, hash_archivo
+
+
+def _ultima_fecha_csv(ruta: Path) -> pd.Timestamp | None:
+    if not ruta.exists():
+        return None
+    df = pd.read_csv(ruta, usecols=lambda col: col == "Date", dtype=str)
+    if "Date" not in df.columns or df.empty:
+        return None
+    fechas = pd.to_datetime(df["Date"], dayfirst=True, errors="coerce")
+    fechas = fechas.dropna()
+    return None if fechas.empty else fechas.max()
+
+
+def actualizar_csv_incremental(codigo: str, temporada: str = "2526") -> Path:
+    """Descarga solo partidos nuevos de football-data.co.uk para la temporada viva."""
+    from ingesta_datos.scraper_respaldo import _URL_BASE_FD, _descargar_url
+    from motor.rutas_datos import FOOTBALL_DATA_INCREMENTAL_DIR
+
+    codigo = codigo.strip().upper()
+    destino = FOOTBALL_DATA_INCREMENTAL_DIR / f"{codigo}_{temporada}.csv"
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    ultima_fecha = _ultima_fecha_csv(destino)
+
+    url = _URL_BASE_FD.format(temporada=temporada, liga=codigo)
+    contenido = _descargar_url(url)
+    df_nuevo = pd.read_csv(BytesIO(contenido), dtype=str, on_bad_lines="skip")
+    if "Date" not in df_nuevo.columns:
+        raise ValueError(f"CSV descargado sin columna Date: {url}")
+
+    fechas_nuevas = pd.to_datetime(df_nuevo["Date"], dayfirst=True, errors="coerce")
+    df_nuevo = df_nuevo[fechas_nuevas.notna()].copy()
+    fechas_nuevas = fechas_nuevas[fechas_nuevas.notna()]
+
+    if ultima_fecha is not None:
+        df_nuevo = df_nuevo[fechas_nuevas > ultima_fecha]
+
+    if destino.exists():
+        df_actual = pd.read_csv(destino, dtype=str, on_bad_lines="skip")
+        if df_nuevo.empty:
+            return destino
+        df_total = pd.concat([df_actual, df_nuevo], ignore_index=True)
+    else:
+        df_total = df_nuevo
+
+    df_total = df_total.drop_duplicates(
+        subset=[col for col in ["Date", "HomeTeam", "AwayTeam"] if col in df_total.columns],
+        keep="last",
+    )
+    df_total.to_csv(destino, index=False)
+    return destino
 
 
 # =============================================================================

@@ -1,5 +1,5 @@
 # =============================================================================
-# Dockerfile — Sistema Probabilístico de Fútbol v3.0
+# Dockerfile - FutbolIA backend FastAPI
 # Imagen multi-stage basada en Python 3.12-slim
 # Stage 1: builder (instala dependencias)
 # Stage 2: producción (imagen final liviana)
@@ -9,8 +9,8 @@
 FROM python:3.12-slim AS builder
 
 # Metadatos de la imagen
-LABEL maintainer="Sistema Probabilístico de Fútbol v3.0"
-LABEL description="Sistema de estimación probabilística de mercados de fútbol"
+LABEL maintainer="FutbolIA"
+LABEL description="Backend FastAPI para predicciones probabilisticas de futbol"
 
 # Variables de entorno para Python
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -46,6 +46,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 # Instalar solo dependencias de runtime
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
     libpq5 \
     && rm -rf /var/lib/apt/lists/*
 
@@ -61,14 +62,14 @@ COPY --from=builder /install /usr/local
 COPY . .
 
 # Crear directorios de datos con permisos correctos
-RUN mkdir -p datos/crudos datos/procesados datos/instantaneas datos/registros && \
+RUN mkdir -p datos/historico_cerrado datos/incremental datos/procesados datos/cache datos/modelos datos/reportes && \
     chown -R futbol:futbol /app
 
 # Cambiar a usuario no-root
 USER futbol
 
 # Exponer puertos
-EXPOSE 8000 8501
+EXPOSE 8000
 
 # Comando por defecto: API FastAPI
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "4"]

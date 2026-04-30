@@ -11,7 +11,7 @@ Implementa el modelo de Karlis & Ntzoufras (2003) JRSS-D 52(3) con extensiones:
 - λc ∈ [λc_min, λc_max]                  intensidad de goles correlacionados
 - Optimización por MLE penalizada con L-BFGS-B y decay temporal exponencial
 - Contracción bayesiana hacia la media de liga (misma que Dixon-Coles)
-- Interfaz IDÉNTICA a ModeloDixonColes para uso transparente en el ensamble BMA
+- Interfaz IDÉNTICA a ModeloDixonColes para uso transparente en el ensemble
 
 Referencia: Karlis D. & Ntzoufras I. (2003). Analysis of sports data by using
 bivariate Poisson models. Journal of the Royal Statistical Society: Series D,
@@ -119,7 +119,7 @@ class ModeloPoissonBivariado:
     """
     Modelo de Poisson Bivariado (Karlis & Ntzoufras 2003).
 
-    Segundo componente del ensemble BMA. Captura explícitamente la correlación
+    Segundo componente del ensemble. Captura explícitamente la correlación
     entre goles de ambos equipos mediante el parámetro λc (intensidad compartida).
     La interfaz es idéntica a ModeloDixonColes para uso transparente en el ensamble.
     """
@@ -412,8 +412,6 @@ class ModeloPoissonBivariado:
         lc_val = lc if lc is not None else self._lambda_corr
         mg = max_goles if max_goles is not None else self._max_goles
 
-        # Precalcular arrays Poisson para eficiencia
-        goles = np.arange(mg + 1)
         matriz = np.zeros((mg + 1, mg + 1))
 
         for i in range(mg + 1):
@@ -432,7 +430,7 @@ class ModeloPoissonBivariado:
         Genera distribución de probabilidades para un partido.
 
         Interfaz idéntica a ModeloDixonColes.predecir() para uso transparente
-        en el ensamble BMA. Si algún equipo es desconocido, usa fallback a
+        en el ensemble. Si algún equipo es desconocido, usa fallback a
         la media de liga (parámetros 0.0 en log-espacio).
 
         Parámetros:

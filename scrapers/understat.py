@@ -1,8 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-Scraper de xG desde understat.com — gratuito, sin API key.
-Por defecto se ejecuta para el incremental vigente desde el pipeline principal.
-Guarda cache xG regenerable segun la configuracion de datos vigente.
+SCRAPER: Understat (xG real)
+Datos: xG y xA por equipo/jugador por partido.
+Fuente: understat.com, scraping de JSON embebido.
+Frecuencia: semanal, despues de que termine la jornada.
+Ligas: EPL, La Liga, Serie A, Bundesliga y Ligue 1.
+Output: datos/cache/xg/understat_{liga}_{anio}.json.
+Estado: activo; ejecutar para refrescar xG real del incremental vigente.
 """
 from __future__ import annotations
 import json

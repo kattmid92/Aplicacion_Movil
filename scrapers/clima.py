@@ -1,15 +1,17 @@
 # -*- coding: utf-8 -*-
 """
-Clima pre-partido desde Open-Meteo (gratuito, sin API key).
-Lluvia y viento reducen goles. Temperatura extrema también afecta.
-
-Uso: factor_local, factor_visitante = obtener_factor_clima(lat, lon, fecha_utc)
+SCRAPER: Open-Meteo (Clima)
+Datos: temperatura, lluvia y viento por coordenadas de estadio.
+Fuente: api.open-meteo.com, gratis y sin API key.
+Frecuencia: bajo demanda al predecir partido.
+Ligas: todas, usando coordenadas del estadio o ciudad.
+Output: datos/cache/clima/{estadio}_{fecha}.json.
+Estado: activo, uso minimo.
 """
 from __future__ import annotations
 import json
 import urllib.request
-from datetime import datetime, date
-from functools import lru_cache
+from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
@@ -53,17 +55,23 @@ def _fetch_clima(lat: float, lon: float) -> Optional[dict]:
 
 def _factor_lluvia(precipitacion_mm: float) -> float:
     """Más lluvia → menos goles. Efecto máximo -10%."""
-    if precipitacion_mm < 1.0:  return 1.00
-    if precipitacion_mm < 3.0:  return 0.97
-    if precipitacion_mm < 8.0:  return 0.95
+    if precipitacion_mm < 1.0:
+        return 1.00
+    if precipitacion_mm < 3.0:
+        return 0.97
+    if precipitacion_mm < 8.0:
+        return 0.95
     return 0.92
 
 
 def _factor_viento(viento_kmh: float) -> float:
     """Viento fuerte → menos goles. Efecto máximo -7%."""
-    if viento_kmh < 20:  return 1.00
-    if viento_kmh < 40:  return 0.98
-    if viento_kmh < 60:  return 0.96
+    if viento_kmh < 20:
+        return 1.00
+    if viento_kmh < 40:
+        return 0.98
+    if viento_kmh < 60:
+        return 0.96
     return 0.93
 
 

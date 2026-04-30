@@ -1,5 +1,13 @@
 # -*- coding: utf-8 -*-
-"""Scraper tolerante de lesiones ESPN por equipo."""
+"""
+SCRAPER: ESPN Lesiones y Suspensiones
+Datos: jugador, tipo de lesion y fecha de retorno estimada.
+Fuente: ESPN web, scraping HTML tolerante.
+Frecuencia: diaria antes de predicciones.
+Ligas: equipos cubiertos por ESPN.
+Output: datos/cache/lesiones_{liga}.json.
+Estado: creado v4.1; pendiente de ejecucion operativa recurrente.
+"""
 from __future__ import annotations
 
 import json

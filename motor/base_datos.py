@@ -388,7 +388,7 @@ class PesoModelo(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     liga_id: Mapped[str] = mapped_column(String(50), nullable=False)
     mercado: Mapped[str] = mapped_column(String(30), nullable=False)
-    # JSON: {'modelo_a': float, 'modelo_b': float} con pesos normalizados
+    # JSON con pesos normalizados por modelo/fuente.
     pesos_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     log_lik_validacion: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     actualizado_en: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)

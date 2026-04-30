@@ -17,9 +17,9 @@ endif
 
 PYTEST = $(PYTHON) -m pytest
 RUFF = $(PYTHON) -m ruff
-MOBILE_DIR = mobile
+WEB_DIR = web
 
-.PHONY: instalar etl features entrenar predecir fixtures-restantes backtest test test-propiedades test-cov lint lint-check api web servir deploy deploy-stop deploy-logs mobile-get mobile-run mobile-build limpiar ayuda help
+.PHONY: instalar etl features entrenar predecir fixtures-restantes backtest test test-propiedades test-cov lint lint-check api web servir deploy deploy-stop deploy-logs limpiar ayuda help
 
 instalar:
 	@echo "Creando entorno virtual..."
@@ -42,8 +42,7 @@ entrenar:
 	@echo "Entrenando modelos..."
 	$(PYTHON) -m motor.dixon_coles
 	$(PYTHON) -m motor.poisson_bivariado
-	$(PYTHON) -m motor.modelo_b
-	$(PYTHON) -m motor.ensamble_bma
+	$(PYTHON) scripts/datos/descargar_y_entrenar.py --solo-actual
 	@echo "Entrenamiento completado."
 
 predecir:
@@ -84,32 +83,20 @@ api:
 	$(PYTHON) -m uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 
 web:
-	@echo "Iniciando dashboard en http://localhost:8501"
-	$(PYTHON) -m streamlit run app_streamlit.py --server.port 8501
+	@echo "Iniciando frontend Next.js en http://localhost:3000"
+	cd $(WEB_DIR) && npm run dev
 
 servir:
 	@echo "Iniciando servicios locales..."
 	@echo "API en: http://localhost:8000"
-	@echo "Dashboard en: http://localhost:8501"
+	@echo "Web en: http://localhost:3000"
 ifdef OS
 	start "FutbolIA API" cmd /k "$(PYTHON) -m uvicorn main:app --host 0.0.0.0 --port 8000 --reload"
-	start "FutbolIA Web" cmd /k "$(PYTHON) -m streamlit run app_streamlit.py --server.port 8501"
+	start "FutbolIA Web" cmd /k "cd $(WEB_DIR) && npm run dev"
 else
 	$(PYTHON) -m uvicorn main:app --host 0.0.0.0 --port 8000 --reload &
-	$(PYTHON) -m streamlit run app_streamlit.py --server.port 8501
+	cd $(WEB_DIR) && npm run dev
 endif
-
-mobile-get:
-	@echo "Instalando dependencias Flutter..."
-	cd $(MOBILE_DIR) && flutter pub get
-
-mobile-run:
-	@echo "Ejecutando app Flutter en modo dev..."
-	cd $(MOBILE_DIR) && flutter run --dart-define=ENTORNO=dev --dart-define=API_BASE_URL=http://10.0.2.2:8000
-
-mobile-build:
-	@echo "Generando appbundle Android..."
-	cd $(MOBILE_DIR) && flutter build appbundle --dart-define=ENTORNO=prod --dart-define=API_BASE_URL=https://tu-api-produccion.com
 
 deploy:
 	@echo "Desplegando con Docker Compose..."
@@ -117,7 +104,7 @@ deploy:
 	@echo "Servicios disponibles:"
 	@echo "  API: http://localhost:8000"
 	@echo "  Docs: http://localhost:8000/docs"
-	@echo "  Dashboard: http://localhost:8501"
+	@echo "  Web: http://localhost:3000"
 
 deploy-stop:
 	docker-compose down
@@ -143,7 +130,7 @@ ayuda:
 	@echo "======================================"
 	@echo "  make instalar         Crear entorno virtual e instalar dependencias"
 	@echo "  make api              Levantar solo la API FastAPI"
-	@echo "  make web              Levantar solo el dashboard Streamlit"
+	@echo "  make web              Levantar frontend Next.js"
 	@echo "  make servir           Levantar API y web"
 	@echo "  make etl              Ejecutar pipeline ETL"
 	@echo "  make entrenar         Entrenar modelos"
@@ -153,9 +140,6 @@ ayuda:
 	@echo "  make test             Ejecutar tests"
 	@echo "  make test-propiedades Ejecutar tests de propiedades"
 	@echo "  make lint             Ejecutar ruff"
-	@echo "  make mobile-get       Instalar dependencias Flutter"
-	@echo "  make mobile-run       Correr app Flutter contra backend local"
-	@echo "  make mobile-build     Generar AAB Android"
 	@echo "  make deploy           Levantar stack Docker"
 	@echo "  make limpiar          Limpiar caches y temporales"
 	@echo ""

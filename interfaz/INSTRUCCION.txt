@@ -1,5 +1,0 @@
-COPIA ESTE ARCHIVO A:
-C:\Users\DANIEL\Desktop\Daniel_Proyectos\01.Probabilidad_futbol\interfaz\partidos_hoy.html
-
-El archivo partidos_hoy.html ya lo tienes descargado (te lo mostré antes).
-Solo muévelo a esa carpeta.

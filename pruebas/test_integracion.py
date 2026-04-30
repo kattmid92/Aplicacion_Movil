@@ -4,7 +4,7 @@ Tests de integración del Sistema Probabilístico de Fútbol v3.0.
 Verifica el flujo completo de extremo a extremo:
 - ETL → Feature Store → Modelos → Ensemble → Calibración → Riesgo → Cuotas
 - Importabilidad de todos los módulos del sistema
-- Carga exitosa de configuración desde config.test.yaml
+- Carga exitosa de configuracion de prueba embebida
 - Inicialización del sistema sin errores de importación
 - Compatibilidad de interfaces entre módulos
 - Esquema de base de datos: creación de tablas y operaciones CRUD básicas
@@ -76,18 +76,6 @@ class TestImportabilidadCompleta:
         from motor.poisson_bivariado import ModeloPoissonBivariado
         assert ModeloPoissonBivariado is not None
 
-    def test_modelo_a(self):
-        from motor.modelo_a import ModeloA
-        assert ModeloA is not None
-
-    def test_modelo_b(self):
-        from motor.modelo_b import ModeloB
-        assert ModeloB is not None
-
-    def test_ensamble_bma(self):
-        from motor.ensamble_bma import EnsembleBMA
-        assert EnsembleBMA is not None
-
     def test_marcador_exacto(self):
         from motor.marcador_exacto import MarcadorExacto
         assert MarcadorExacto is not None
@@ -120,22 +108,9 @@ class TestImportabilidadCompleta:
         from motor.backtest import BacktestWalkForward
         assert BacktestWalkForward is not None
 
-    def test_que_pasaria_si(self):
-        from motor.que_pasaria_si import SimuladorQuePasariaSi
-        assert SimuladorQuePasariaSi is not None
-
     def test_validacion(self):
         from motor.validacion import ValidacionCruzadaTemporal
         assert ValidacionCruzadaTemporal is not None
-
-    # --- Módulos de interfaz ---
-    def test_interfaz_init(self):
-        import interfaz
-        assert interfaz is not None
-
-    def test_paginas_init(self):
-        import interfaz.paginas
-        assert interfaz.paginas is not None
 
 
 class TestConfiguracion:
@@ -146,13 +121,8 @@ class TestConfiguracion:
         raiz = Path(__file__).parent.parent
         assert (raiz / "config.yaml").exists()
 
-    def test_config_test_yaml_existe(self):
-        """Verifica que config.test.yaml existe en la raíz del proyecto."""
-        raiz = Path(__file__).parent.parent
-        assert (raiz / "config.test.yaml").exists()
-
     def test_config_carga_correctamente(self, config_test):
-        """Verifica que config.test.yaml se carga sin errores."""
+        """Verifica que la configuración de prueba se carga sin errores."""
         assert config_test is not None
         assert "base_datos" in config_test
         assert "montecarlo" in config_test

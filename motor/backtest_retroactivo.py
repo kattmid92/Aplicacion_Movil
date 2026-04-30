@@ -3,7 +3,7 @@
 Backtest retroactivo — alimenta resultados_historico.jsonl con toda la data disponible.
 
 Fuentes:
-  1. datos/historicos + datos/incremental/*.csv  — CSVs Football-Data: Premier, La Liga, Serie A, Bundesliga,
+  1. datos/historico_cerrado + datos/incremental/*.csv  — CSVs Football-Data: Premier, La Liga, Serie A, Bundesliga,
                            Ligue 1, Eredivisie, Primeira Liga, Pro League Bélgica,
                            Liga1 Perú, Champions, Copa Libertadores, etc.
   2. datos/cache/api_football_historico/*.json — Fixtures API-Football: Champions, Europa, Libertadores, etc.

@@ -2,7 +2,7 @@
 Configuración de fixtures para la suite de tests del Sistema Probabilístico de Fútbol v3.0.
 
 Provee fixtures reutilizables para todos los tests:
-- config_test: Configuración de prueba cargada desde config.test.yaml
+- config_test: Configuración de prueba embebida, sin archivo local dedicado
 - sesion_db: Base de datos SQLite en memoria (sin esquema creado)
 - sesion_db_con_esquema: SQLite en memoria con las 13 tablas del sistema creadas
 - partidos_ejemplo: DataFrame con 100 partidos ficticios realistas (10 equipos, Poisson)
@@ -25,15 +25,54 @@ DIRECTORIO_RAIZ = Path(__file__).parent.parent
 @pytest.fixture(scope="session")
 def config_test() -> dict:
     """
-    Carga la configuración de prueba desde config.test.yaml.
+    Retorna la configuración de prueba reducida.
 
     Retorna:
         Diccionario con configuración reducida para tests (SQLite, N_MC mínimo)
     """
-    import yaml
-    ruta_config = DIRECTORIO_RAIZ / "config.test.yaml"
-    with open(ruta_config, encoding="utf-8") as f:
-        return yaml.safe_load(f)
+    return {
+        "base_datos": {"url": "sqlite:///:memory:"},
+        "ensamble": {"peso_minimo": 0.05},
+        "montecarlo": {
+            "N_min": 200,
+            "N_max": 10_000,
+            "error_objetivo_pp": 3.0,
+            "epsilon_estable": 0.10,
+        },
+        "motor_riesgo": {
+            "pesos_riesgo_datos": {
+                "RD_norm": 0.25,
+                "contraccion": 0.25,
+                "incertidumbre_arbitro": 0.20,
+                "fatiga": 0.20,
+                "altitud": 0.10,
+            },
+            "umbrales_banderas": {
+                "VERDE": 12.0,
+                "AMARILLO": 20.0,
+            },
+        },
+        "cuotas": {
+            "margen_base": 0.045,
+            "margen_maximo": 0.12,
+        },
+        "dixon_coles": {
+            "limites_rho": [-0.99, 0.99],
+        },
+        "en_vivo": {
+            "factor_roja": {
+                0: 1.00,
+                1: 0.85,
+                2: 0.70,
+                3: 0.55,
+            },
+        },
+        "etl": {
+            "directorio_crudos": "datos/incremental/2026/football_data",
+            "verificar_hash": True,
+            "percentil_atipico": 99,
+        },
+    }
 
 
 @pytest.fixture(scope="function")

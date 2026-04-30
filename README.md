@@ -1,166 +1,103 @@
-# Sistema Probabilístico de Fútbol v4
+# FutbolIA
 
-Predicciones calibradas de mercados de fútbol (1X2, Over/Under, BTTS, marcador exacto) usando un pipeline de 22 capas sobre modelos estadísticos y ML. Deploy local con Streamlit.
+Sistema de prediccion de futbol con backend FastAPI, frontend Next.js y pipeline de datos incremental.
 
----
+## Prioridad de producto
 
-## Pipeline principal
+1. Top Europa: Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Champions League, Europa League.
+2. Peru y Sudamerica: Liga 1 Peru, Copa Libertadores, Copa Sudamericana.
+3. Secundarias: Portugal, Eredivisie, Belgica, MLS, Mexico, Brasil y otras solo si ya estan soportadas.
 
-```
-Fuentes de datos
-  football-data.co.uk (CSV)  ·  Understat  ·  FBref  ·  ESPN API  ·  API-Football
-            │
-            ▼
-    scripts/datos/descargar_y_entrenar.py   ←  entrenamiento (10 fases)
-    scripts/datos/actualizar_fixtures_restantes.py  ←  scraping + predicciones diarias
-            │
-            ▼
-    motor/predictor_avanzado.py  (22 capas)
-    ┌──────────────────────────────────────────────────────────┐
-    │  Dixon-Coles MLE (decay 365d)  →  lambdas base           │
-    │  + Forma reciente ELO-ponderada  ±9%                     │
-    │  + xG Understat/FBref  blend 30%                         │
-    │  + H2H · árbitro · altitud · fatiga · ventaja local      │
-    │  + HalfTime factor · racha local/visitante               │
-    │  + Clima (Open-Meteo) · importancia de jugadores         │
-    │  + Ensemble: DC 70% + Poisson 30%  →  XGBoost 25% blend │
-    │  + Calibración por liga (temperature scaling)            │
-    │  + Motor de riesgo  VERDE / AMARILLO / ROJO              │
-    └──────────────────────────────────────────────────────────┘
-            │
-            ▼
-    Dashboard Streamlit (local)  ·  datos/  ←  JSON / CSV / PKL
-```
+## Estructura principal
 
----
-
-## Estructura
-
-```
+```text
 01.Probabilidad_futbol/
-├── motor/
-│   ├── predictor_avanzado.py     ← pipeline principal (22 capas)
-│   ├── dixon_coles.py            ← Dixon-Coles MLE con decay temporal
-│   ├── poisson_bivariado.py      ← Karlis-Ntzoufras
-│   ├── modelo_xgb.py             ← XGBoost 18 features
-│   ├── inplay.py                 ← modelo en vivo Poisson + HT
-│   ├── modelo_ht.py              ← tabla HT→FT
-│   ├── over_under_market.py      ← blend over/under con mercado
-│   ├── optimizador_ensemble.py   ← grid search pesos ensemble
-│   ├── calibracion.py            ← isotónica / sigmoide / beta
-│   ├── riesgo.py                 ← banderas VERDE/AMARILLO/ROJO
-│   ├── cuotas.py                 ← Power Method (Štrumbelj 2014)
-│   ├── deriva.py                 ← PSI + KS-test
-│   ├── backtest.py               ← walk-forward con bootstrap IC
-│   ├── features.py               ← ~60 features por partido
-│   ├── credenciales.py           ← lectura de env vars / .env
-│   └── ...otros módulos de capa
-├── scrapers/
-│   ├── clima.py                  ← Open-Meteo
-│   ├── tabla_espn.py             ← posiciones / motivación
-│   ├── understat.py              ← xG Understat
-│   └── fbref.py                  ← xG FBref
-├── ingesta_datos/
-│   ├── cargador_csv.py
-│   ├── normalizador.py
-│   ├── validador.py
-│   └── scraper_respaldo.py       ← descarga CSVs football-data.co.uk
-├── interfaz/paginas/
-│   ├── tablero.py
-│   ├── detalle_partido.py
-│   ├── panel_envivo.py
-│   ├── vista_backtest.py
-│   ├── comparar_modelos.py
-│   ├── centro_simulaciones.py
-│   └── panel_que_pasaria.py
-├── pruebas/                      ← pytest + Hypothesis
-├── datos/
-│   ├── historicos/               ← datos cerrados hasta 2025-12-31
-│   ├── incremental/2026/         ← datos vivos del año actual
-│   ├── cache/                    ← JSON regenerables  (ignorados en git)
-│   ├── procesados/               ← datasets consolidados
-│   ├── modelos/                  ← modelos entrenados pesados
-│   ├── reportes/                 ← backtest, validación, métricas
-│   ├── parametros_dixon_coles.json
-│   ├── parametros_poisson.json
-│   ├── pesos_ensemble.json
-│   ├── xgb_standalone.pkl        ← convención legacy, ignorado en git
-│   └── modelo_ht.pkl             ← convención legacy, ignorado en git
-├── scripts/
-│   ├── datos/
-│   │   ├── descargar_y_entrenar.py       ← pipeline de entrenamiento completo
-│   │   └── actualizar_fixtures_restantes.py  ← scraper + predicciones diarias
-│   ├── diagnostico/
-│   └── windows/
-├── config.yaml                   ← parámetros centralizados
-└── requirements.txt
+  main.py                         # API FastAPI
+  config.yaml                     # config central de datos, ligas y scrapers
+  web/                            # Frontend Next.js 14 + Tailwind + NextAuth
+  motor/                          # Modelos, predictor y logica de negocio
+  ingesta_datos/                  # Carga CSV, normalizacion y football-data
+  scrapers/                       # Fuentes activas/fallback
+  scripts/datos/                  # Pipelines operativos
+  datos/
+    historico_cerrado/            # Base congelada hasta 2025-12-31
+    incremental/2026/             # Datos vivos del anio actual
+    cache/                        # Cache regenerable
+    procesados/                   # Datasets consolidados
+    modelos/                      # Modelos entrenados
+    reportes/                     # Backtest, validacion y metricas
+  docs/
+    DATOS_ORIGENES.md             # Catalogo de fuentes
+  pruebas/                        # Pytest
 ```
 
----
+## Backend
 
-## Arranque rápido
-
-```bash
-# 1. Entorno virtual
-python -m venv .venv
-.venv\Scripts\activate          # Windows
-# source .venv/bin/activate     # Linux/macOS
-
-# 2. Dependencias
-pip install -r requirements.txt
-
-# 3. Variables de entorno
-cp .env.example .env            # editar con tus API keys
-
-# 4. Entrenar modelos (primera vez)
-python scripts/datos/descargar_y_entrenar.py
-
-# 5. Actualizar predicciones
-python scripts/datos/actualizar_fixtures_restantes.py
-
-# 6. Dashboard
-streamlit run app_streamlit.py
+```powershell
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
----
+Rutas principales:
 
-## Variables de entorno (`.env`)
+- `GET /api/v1/health`
+- `GET /api/v1/partidos/hoy`
+- `GET /api/v1/partidos/proximos`
+- `GET /api/v1/partidos/{partido_id}`
+- `GET /api/v1/ligas`
+- `GET /api/v1/value-picks`
+- `POST /api/v1/auth/register`
+- `POST /api/v1/auth/login`
+- `POST /api/v1/subscriptions/create`
+
+## Frontend
+
+```powershell
+cd web
+npm install
+npm run dev
+```
+
+Frontend local: `http://localhost:3000`.
+
+Variables relevantes:
 
 ```env
-APIFOOTBALL_KEY=
-APIFOOTBALL_KEY_2=
-APIFOOTBALL_KEY_3=
-ODDS_API_KEY=
-OPENAI_API_KEY=
-OPENAI_MODEL=gpt-4.1-mini
-
-# Alertas push (opcional)
-SLACK_WEBHOOK_URL=
-TELEGRAM_BOT_TOKEN=
-TELEGRAM_CHAT_ID=
+NEXT_PUBLIC_API_URL=http://localhost:8000
+BACKEND_URL=http://backend:8000
+NEXTAUTH_URL=http://localhost:3000
+NEXTAUTH_SECRET=
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY=
+MERCADOPAGO_ACCESS_TOKEN=
 ```
 
----
+## Datos y scrapers
 
-## Banderas de riesgo
+- Los historicos hasta `2025-12-31` viven en `datos/historico_cerrado/`.
+- Los scrapers normales escriben en `datos/incremental/2026/`.
+- No se redescarga historico completo por defecto.
+- Para forzar historico hay que pasar parametros explicitos como `--temporada`, `--desde`, `--hasta` o `--forzar`.
+- La deduplicacion usa la clave canonica `fecha`, `liga`, `local`, `visitante`, `fuente`.
 
-| Bandera | Error final | Margen cuota |
-|---------|-------------|--------------|
-| VERDE   | ≤ 12.0 pp   | +0%          |
-| AMARILLO| ≤ 20.0 pp   | +2.5%        |
-| ROJO    | > 20.0 pp   | +5.0%        |
+Mas detalle: `docs/DATOS_ORIGENES.md`.
 
----
+## Comandos utiles
 
-## Tests
-
-```bash
-pytest pruebas/ -v
-pytest pruebas/test_propiedades.py -v   # Hypothesis (~3000 ejemplos)
+```powershell
+make api
+make web
+make servir
+make entrenar
 ```
 
----
+## Verificacion
 
-## Licencia
-
-Uso interno. Todos los derechos reservados.
+```powershell
+.venv\Scripts\python.exe -m py_compile main.py
+.venv\Scripts\python.exe -c "import motor; print('OK')"
+.venv\Scripts\ruff.exe check .
+.venv\Scripts\pytest.exe pruebas -q
+docker compose config --quiet
+```

@@ -126,7 +126,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def args_default() -> argparse.Namespace:
-    """Argumentos seguros para uso interno sin leer sys.argv de Streamlit."""
+    """Argumentos seguros para uso interno sin leer sys.argv global."""
     return argparse.Namespace(
         desde=None,
         hasta=None,
@@ -229,29 +229,11 @@ def fase_understat(args: argparse.Namespace):
 
 
 # ══════════════════════════════════════════════
-# FASE 1C — FBREF xG (ligas no cubiertas por Understat)
+# FASE 1C - FBref xG (desactivado)
 # ══════════════════════════════════════════════
 def fase_fbref(args: argparse.Namespace):
-    separador("FASE 1C — DESCARGANDO xG FBref (Championship, Eredivisie, etc.)")
-    try:
-        from scrapers.fbref import descargar_todo as fbref_dl
-        temporadas = (
-            list(range(2020, ANIO_INCREMENTAL_ACTUAL + 1))
-            if args.historico_completo or not args.solo_actual
-            else [ANIO_INCREMENTAL_ACTUAL]
-        )
-        print(f"  Temporadas: {temporadas[0]}-{temporadas[-1]}")
-
-        def cb(msg):
-            print(f"  {msg}")
-
-        res = fbref_dl(temporadas=temporadas, progress_cb=cb)
-        ok  = sum(1 for v in res.values() if v.get("ok"))
-        err = sum(1 for v in res.values() if not v.get("ok"))
-        print(f"\n  FBref: {ok} ligas OK, {err} errores")
-    except Exception as e:
-        print(f"  Aviso FBref: {e}")
-        print("  Continua sin datos FBref")
+    separador("FASE 1C - FBref desactivado")
+    print("  FBref se retiro como scraper operativo; se conservan caches existentes si los hay.")
 
 
 # ══════════════════════════════════════════════
@@ -729,7 +711,7 @@ def resumen_final(df, archivos):
     print("  ℹ️  Champions, Libertadores, Copa América, Mundial")
     print("     y Liga 1 Perú se cargan en vivo via API-Football.")
     print()
-    print("  🚀 Recarga Streamlit con F5 en el navegador!")
+    print("  API lista. Revisa el frontend Next.js en http://localhost:3000")
     print()
 
 
@@ -752,7 +734,7 @@ if __name__ == "__main__":
     print("  Pipeline completo:")
     print("    1   Descarga CSVs football-data.co.uk (8 ligas)")
     print("    1B  Understat xG (top 5 europeas)")
-    print("    1C  FBref xG (Championship, Eredivisie, Primeira Liga, etc.)")
+    print("    1C  FBref xG desactivado (se usan caches existentes si los hay)")
     print("    1D  Tablas ESPN (posiciones actuales, 18 ligas)")
     print("    2   Carga y unificación de datos")
     print("    3   Dixon-Coles MLE con decay temporal (581 equipos)")
@@ -769,7 +751,7 @@ if __name__ == "__main__":
 
     archivos = fase_descarga(args)
     fase_understat(args)    # 1B: xG Understat top 5 ligas
-    fase_fbref(args)        # 1C: xG FBref ligas adicionales
+    fase_fbref(args)        # 1C: FBref desactivado
     fase_tabla_espn()       # 1D: tablas de posiciones ESPN
     fase_lesiones_espn()    # 1E: lesiones ESPN
     fase_xg_estimativo()    # 1F: xG estimativo transferible

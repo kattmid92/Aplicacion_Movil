@@ -96,6 +96,10 @@ class AdminPlanInput(BaseModel):
     proveedor_ref: str | None = None
 
 
+class SubscriptionCreateInput(BaseModel):
+    plan: str = Field(default="monthly", pattern="^(monthly|yearly)$")
+
+
 @lru_cache(maxsize=1)
 def _cargar_config() -> dict:
     ruta = Path(__file__).parent / "config.yaml"
@@ -397,6 +401,7 @@ async def raiz():
     }
 
 
+@app.get("/api/v1/health", response_class=JSONResponse)
 @app.get("/salud", response_class=JSONResponse)
 async def health_check():
     return {
@@ -411,6 +416,7 @@ async def health_check():
     }
 
 
+@app.get("/api/v1/planes", response_class=JSONResponse)
 @app.get("/planes", response_class=JSONResponse)
 async def planes_producto():
     return {
@@ -423,6 +429,7 @@ async def planes_producto():
     }
 
 
+@app.post("/api/v1/auth/register", response_class=JSONResponse)
 @app.post("/auth/registro", response_class=JSONResponse)
 async def registrar_usuario(payload: RegistroInput, sesion=Depends(_sesion_db)):
     from motor.base_datos import Suscripcion, Usuario
@@ -451,6 +458,7 @@ async def registrar_usuario(payload: RegistroInput, sesion=Depends(_sesion_db)):
     }
 
 
+@app.post("/api/v1/auth/login", response_class=JSONResponse)
 @app.post("/auth/login", response_class=JSONResponse)
 async def login_usuario(payload: LoginInput, sesion=Depends(_sesion_db)):
     from motor.base_datos import Usuario
@@ -505,6 +513,7 @@ async def bootstrap_admin(payload: BootstrapAdminInput, sesion=Depends(_sesion_d
     }
 
 
+@app.get("/api/v1/me", response_class=JSONResponse)
 @app.get("/me", response_class=JSONResponse)
 async def obtener_mi_usuario(usuario=Depends(usuario_actual)):
     return {"usuario": _serializar_usuario(usuario), "acceso": _acceso_plan(_plan_usuario(usuario))}
@@ -567,6 +576,7 @@ async def actualizar_plan_usuario(
     return {"usuario": _serializar_usuario(objetivo), "acceso": _acceso_plan(_plan_usuario(objetivo))}
 
 
+@app.get("/api/v1/partidos/hoy", response_class=JSONResponse)
 @app.get("/partidos/hoy", response_class=JSONResponse)
 async def partidos_hoy(usuario=Depends(usuario_opcional)):
     try:
@@ -614,6 +624,7 @@ async def partidos_por_fecha(fecha: str, usuario=Depends(usuario_opcional)):
         raise HTTPException(status_code=500, detail=f"Error al obtener partidos: {e}")
 
 
+@app.get("/api/v1/partidos/proximos", response_class=JSONResponse)
 @app.get("/partidos/proximos", response_class=JSONResponse)
 async def partidos_proximos(dias: int = 7, usuario=Depends(usuario_opcional)):
     plan = _plan_usuario(usuario)
@@ -710,6 +721,7 @@ async def partidos_restantes(
         raise HTTPException(status_code=500, detail=f"Error obteniendo partidos restantes: {e}")
 
 
+@app.get("/api/v1/partidos/{partido_id}", response_class=JSONResponse)
 @app.get("/prediccion/{partido_id}", response_class=JSONResponse)
 async def obtener_prediccion(partido_id: str, usuario=Depends(usuario_opcional)):
     try:
@@ -784,6 +796,8 @@ async def obtener_prediccion(partido_id: str, usuario=Depends(usuario_opcional))
         raise HTTPException(status_code=500, detail=f"Error en prediccion: {e}")
 
 
+@app.get("/api/v1/en-vivo", response_class=JSONResponse)
+@app.get("/api/v1/partidos/envivo", response_class=JSONResponse)
 @app.get("/partidos/envivo", response_class=JSONResponse)
 async def partidos_en_vivo(usuario=Depends(usuario_opcional)):
     try:
@@ -858,6 +872,162 @@ async def partidos_de_la_semana(anio: int, semana_iso: int):
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {e}")
+
+
+@app.get("/api/v1/ligas", response_class=JSONResponse)
+async def listar_ligas(usuario=Depends(usuario_opcional)):
+    try:
+        from motor.fixtures_restantes import cargar_fixtures_restantes
+
+        cfg = _cargar_config().get("competiciones", {}).get("prioridad_producto", {})
+        partidos = cargar_fixtures_restantes()
+        ligas_fixtures = sorted({str(p.get("liga")) for p in partidos if p.get("liga")})
+        return {
+            "prioridad_producto": cfg,
+            "ligas_activas": ligas_fixtures,
+            "acceso": _acceso_plan(_plan_usuario(usuario)),
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error listando ligas: {e}")
+
+
+@app.get("/api/v1/ligas/{liga}/tabla", response_class=JSONResponse)
+async def tabla_liga(liga: str, usuario=Depends(usuario_opcional)):
+    try:
+        from scrapers.tabla_espn import descargar_tabla
+
+        tabla = descargar_tabla(liga)
+        return {
+            "liga": liga,
+            "tabla": tabla or {},
+            "acceso": _acceso_plan(_plan_usuario(usuario)),
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error obteniendo tabla: {e}")
+
+
+@app.get("/api/v1/value-picks", response_class=JSONResponse)
+async def value_picks(usuario=Depends(usuario_actual)):
+    plan = _plan_usuario(usuario)
+    if plan not in {"pro", "admin"}:
+        raise HTTPException(status_code=403, detail="Value picks requiere plan PRO")
+    try:
+        from motor.fixtures_restantes import cargar_fixtures_restantes
+
+        partidos = cargar_fixtures_restantes()
+        picks = []
+        for partido in partidos:
+            evs = [
+                float(partido.get("ev_local") or 0),
+                float(partido.get("ev_empate") or 0),
+                float(partido.get("ev_visitante") or 0),
+            ]
+            ev_max = max(evs)
+            if ev_max >= 0.03:
+                enriquecido = dict(partido)
+                enriquecido["ev_max"] = round(ev_max, 4)
+                picks.append(enriquecido)
+        picks.sort(key=lambda item: item.get("ev_max", 0), reverse=True)
+        return {"total": len(picks), "partidos": _recortar_partidos(picks, plan)}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error obteniendo value picks: {e}")
+
+
+@app.get("/api/v1/historico", response_class=JSONResponse)
+async def historico_predicciones(usuario=Depends(usuario_actual)):
+    plan = _plan_usuario(usuario)
+    if plan not in {"pro", "admin"}:
+        raise HTTPException(status_code=403, detail="Historico completo requiere plan PRO")
+    resumen_path = Path(__file__).parent / "datos" / "procesados" / "backtest_resumen.json"
+    tracking_path = Path(__file__).parent / "datos" / "tracking" / "resultados_historico.jsonl"
+    resumen = {}
+    if resumen_path.exists():
+        resumen = json.loads(resumen_path.read_text(encoding="utf-8"))
+    ultimos = []
+    if tracking_path.exists():
+        lineas = [line for line in tracking_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        ultimos = [json.loads(line) for line in lineas[-200:]]
+    return {"resumen": resumen, "ultimos": ultimos}
+
+
+@app.get("/api/v1/modelo/metricas", response_class=JSONResponse)
+async def metricas_modelo(usuario=Depends(usuario_actual)):
+    _requiere_admin(usuario)
+    resumen_path = Path(__file__).parent / "datos" / "procesados" / "backtest_resumen.json"
+    validacion_path = Path(__file__).parent / "datos" / "reportes" / "validacion_temporal.json"
+    resumen = json.loads(resumen_path.read_text(encoding="utf-8")) if resumen_path.exists() else {}
+    validacion = json.loads(validacion_path.read_text(encoding="utf-8")) if validacion_path.exists() else {}
+    return {"backtest": resumen, "validacion_temporal": validacion}
+
+
+@app.get("/api/v1/scrapers/estado", response_class=JSONResponse)
+async def estado_scrapers(usuario=Depends(usuario_actual)):
+    _requiere_admin(usuario)
+    scrapers_cfg = _cargar_config().get("scrapers", {})
+    return {
+        "scrapers": [
+            {"nombre": nombre, **(cfg if isinstance(cfg, dict) else {})}
+            for nombre, cfg in scrapers_cfg.items()
+        ],
+        "timestamp": _ahora_utc().isoformat(),
+    }
+
+
+@app.post("/api/v1/modelo/reentrenar", response_class=JSONResponse)
+async def reentrenar_modelo(usuario=Depends(usuario_actual)):
+    _requiere_admin(usuario)
+    import subprocess
+    import sys
+
+    script = Path(__file__).parent / "scripts" / "datos" / "descargar_y_entrenar.py"
+    proceso = subprocess.Popen(
+        [sys.executable, str(script), "--solo-actual"],
+        cwd=str(Path(__file__).parent),
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    return {"estado": "iniciado", "pid": proceso.pid, "script": str(script)}
+
+
+@app.post("/api/v1/subscriptions/create", response_class=JSONResponse)
+async def crear_suscripcion(
+    payload: SubscriptionCreateInput,
+    usuario=Depends(usuario_actual),
+):
+    precios = {
+        "monthly": {"amount": 29.90, "title": "FutbolIA PRO mensual"},
+        "yearly": {"amount": 249.90, "title": "FutbolIA PRO anual"},
+    }
+    plan = precios[payload.plan]
+    access_token = os.getenv("MERCADOPAGO_ACCESS_TOKEN")
+    if not access_token:
+        return {
+            "estado": "pendiente_configuracion",
+            "plan": payload.plan,
+            "amount": plan["amount"],
+            "currency": "PEN",
+            "mensaje": "Configura MERCADOPAGO_ACCESS_TOKEN para crear checkout real.",
+        }
+    try:
+        import mercadopago
+
+        sdk = mercadopago.SDK(access_token)
+        preference = sdk.preference().create(
+            {
+                "items": [
+                    {
+                        "title": plan["title"],
+                        "quantity": 1,
+                        "unit_price": plan["amount"],
+                        "currency_id": "PEN",
+                    }
+                ],
+                "metadata": {"usuario_id": usuario.id, "plan": payload.plan},
+            }
+        )
+        return preference["response"]
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error Mercado Pago: {e}")
 
 
 if __name__ == "__main__":
